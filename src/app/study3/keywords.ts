@@ -1373,4 +1373,5 @@ export const study3Keywords: Record<string, string[]> = {
     'Priority Queue',
   ],
   story: [],
+  pieces: [],
 };

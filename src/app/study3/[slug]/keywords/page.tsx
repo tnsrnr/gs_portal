@@ -2,30 +2,33 @@
 
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { getTocItem } from '../../../study2/toc';
 import { study3Keywords } from '../../keywords';
 import { ProjectCardSample, RelatedKeywordPopup } from '../../card-styles';
 import { study3Cards } from '../../cards';
 import { Study3ChapterHeader } from '../../chapter-header';
 import { KeywordSpeechBar, useKeywordSpeech } from '../../keyword-speech';
+import { SkimPiecesView } from '../../skim-pieces-view';
 import { SkimView } from '../../skim-view';
+import { getStudy3TocItem, isSkimSlug } from '../../toc';
 
 export default function Study3KeywordPage() {
   const params = useParams<{ slug: string }>();
-  const item = getTocItem(params.slug);
-  const isStory = params.slug === 'story';
+  const item = getStudy3TocItem(params.slug);
+  const skim = isSkimSlug(params.slug);
   const keywords = study3Keywords[params.slug] ?? [];
-  const cards = isStory ? null : study3Cards[params.slug] ?? null;
+  const cards = skim ? null : study3Cards[params.slug] ?? null;
   const speech = useKeywordSpeech(cards ?? []);
   const [relatedTag, setRelatedTag] = useState<string | null>(null);
 
   return (
     <div className="h-full overflow-y-auto" style={{ background: 'var(--bg-primary)' }}>
-      <div className={`mx-auto w-full px-4 ${isStory ? 'max-w-7xl py-5' : 'max-w-4xl py-8'}`}>
+      <div className={`mx-auto w-full px-4 ${skim ? 'max-w-7xl py-5' : 'max-w-4xl py-8'}`}>
         <Study3ChapterHeader slug={params.slug} mode="keywords" />
 
-        {isStory ? (
+        {params.slug === 'story' ? (
           <SkimView />
+        ) : params.slug === 'pieces' ? (
+          <SkimPiecesView />
         ) : !item ? (
           <p style={{ color: 'var(--text-secondary)' }}>없는 목차입니다.</p>
         ) : (
