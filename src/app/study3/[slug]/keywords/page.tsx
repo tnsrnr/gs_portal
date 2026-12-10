@@ -22,7 +22,7 @@ export default function Study3KeywordPage() {
 
   return (
     <div className="h-full overflow-y-auto" style={{ background: 'var(--bg-primary)' }}>
-      <div className={`mx-auto w-full px-4 ${skim ? 'max-w-7xl py-5' : 'max-w-4xl py-8'}`}>
+      <div className={`mx-auto w-full px-4 ${skim ? 'max-w-none py-5' : 'max-w-4xl py-8'}`}>
         <Study3ChapterHeader slug={params.slug} mode="keywords" />
 
         {params.slug === 'story' ? (

@@ -42,7 +42,10 @@ function GroupCard({ group }: { group: SkimPieceGroup }) {
           {count} · {group.chunks.length}조각
         </span>
       </h3>
-      <div className="grid grid-cols-1 gap-1.5 p-2 sm:grid-cols-2">
+      <div
+        className="grid gap-1.5 p-2"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 14rem), 1fr))' }}
+      >
         {group.chunks.map((chunk) => (
           <ChunkBox key={chunk.title} chunk={chunk} />
         ))}
@@ -155,7 +158,10 @@ export function SkimPiecesView() {
                   {partCount}개 · {part.groups.length}칸
                 </span>
               </div>
-              <div className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
+              <div
+                className="mt-3 grid gap-2"
+                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 22rem), 1fr))' }}
+              >
                 {part.groups.map((group) => (
                   <GroupCard key={group.title} group={group} />
                 ))}

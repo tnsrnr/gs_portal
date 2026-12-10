@@ -127,7 +127,10 @@ export function SkimView() {
                   {partCount}개 · {part.groups.length}칸
                 </span>
               </div>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div
+                className="mt-3 grid gap-2"
+                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))' }}
+              >
                 {part.groups.map((group) => (
                   <GroupBox key={group.title} group={group} />
                 ))}

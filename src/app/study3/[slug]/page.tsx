@@ -14,7 +14,7 @@ export default function Study3ChapterPage() {
 
   return (
     <div className="h-full overflow-y-auto" style={{ background: 'var(--bg-primary)' }}>
-      <div className={`mx-auto w-full max-w-7xl px-3 ${skim ? 'py-5' : 'py-8'}`}>
+      <div className={`mx-auto w-full px-3 ${skim ? 'max-w-none py-5' : 'max-w-7xl py-8'}`}>
         <Study3ChapterHeader slug={params.slug} mode="roadmap" />
         {!item ? (
           <p style={{ color: 'var(--text-secondary)' }}>없는 목차입니다.</p>
