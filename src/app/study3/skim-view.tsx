@@ -3,32 +3,26 @@
 import { useMemo, useState } from 'react';
 import { study3Skim, study3SkimCount, type SkimGroup } from './skim';
 
-type Tone = 'amber' | 'blue' | 'green' | 'slate' | 'rose';
+/** 상위→하위: 테두리·배경 깊이만 다르게. 색상 순환 없음. */
+const LEVEL = {
+  part: { border: '#cbd5e1', title: '#0f172a', meta: '#64748b' },
+  group: { border: '#94a3b8', headBg: '#e2e8f0', headText: '#1e293b', body: '#ffffff' },
+  chip: { idleBorder: '#e2e8f0', idleText: '#64748b', activeBg: '#0e7490', activeText: '#ffffff' },
+} as const;
 
-const TONES: Tone[] = ['amber', 'blue', 'rose', 'green', 'slate'];
-
-const toneStyle: Record<Tone, { background: string; borderColor: string; color: string }> = {
-  amber: { background: '#fff7ed', borderColor: '#fdba74', color: '#9a3412' },
-  blue: { background: '#eff6ff', borderColor: '#93c5fd', color: '#1e40af' },
-  green: { background: '#f0fdf4', borderColor: '#86efac', color: '#166534' },
-  slate: { background: '#f8fafc', borderColor: '#cbd5e1', color: '#334155' },
-  rose: { background: '#fff1f2', borderColor: '#fda4af', color: '#9f1239' },
-};
-
-const PART_CHIP = ['#0891b2', '#0f766e', '#0369a1', '#be123c', '#b45309', '#4338ca', '#047857', '#1d4ed8', '#9a3412', '#0e7490', '#6d28d9'];
-
-function GroupBox({ group, tone }: { group: SkimGroup; tone: Tone }) {
-  const style = toneStyle[tone];
+function GroupBox({ group }: { group: SkimGroup }) {
   return (
-    <article className="overflow-hidden rounded-lg border bg-white" style={{ borderColor: style.borderColor }}>
-      <h3 className="flex items-baseline justify-between gap-2 px-2.5 py-1.5 text-[13px] font-bold leading-5" style={{ background: style.background, color: style.color }}>
+    <article className="overflow-hidden rounded-md border" style={{ borderColor: LEVEL.group.border, background: LEVEL.group.body }}>
+      <h3 className="flex items-baseline justify-between gap-2 px-2.5 py-1.5 text-[13px] font-bold leading-5" style={{ background: LEVEL.group.headBg, color: LEVEL.group.headText }}>
         <span>{group.title}</span>
-        <span className="text-[11px] font-medium opacity-70">{group.lines.length}</span>
+        <span className="text-[11px] font-medium" style={{ color: LEVEL.part.meta }}>
+          {group.lines.length}
+        </span>
       </h3>
       <ul className="space-y-1 px-2.5 py-2">
         {group.lines.map((line) => (
-          <li key={line.head} className="text-[12px] leading-5 text-slate-800">
-            <span className="font-semibold">{line.head}</span>
+          <li key={line.head} className="text-[12.5px] leading-5">
+            <span className="font-semibold text-slate-900">{line.head}</span>
             <span className="font-normal text-slate-500"> {line.definition}</span>
           </li>
         ))}
@@ -62,7 +56,7 @@ export function SkimView() {
 
   return (
     <section>
-      <p className="text-sm font-semibold text-cyan-700">스키밍</p>
+      <p className="text-sm font-semibold text-cyan-800">스키밍</p>
       <p className="mt-1 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
         1~12 키워드 {study3SkimCount}개를 같은 성향끼리 모았습니다. 로드맵처럼 칸을 훑으면 됩니다.
       </p>
@@ -71,33 +65,36 @@ export function SkimView() {
         <button
           type="button"
           onClick={() => setOpenOnly(null)}
-          className="rounded-md border px-2.5 py-1 text-[12px] font-medium"
+          className="rounded border px-2.5 py-1 text-[12px] font-medium"
           style={{
-            borderColor: openOnly ? '#e5e7eb' : '#0891b2',
-            color: openOnly ? '#64748b' : '#ffffff',
-            background: openOnly ? '#ffffff' : '#0891b2',
+            borderColor: openOnly ? LEVEL.chip.idleBorder : LEVEL.chip.activeBg,
+            color: openOnly ? LEVEL.chip.idleText : LEVEL.chip.activeText,
+            background: openOnly ? '#ffffff' : LEVEL.chip.activeBg,
           }}
         >
           전체
         </button>
-        {study3Skim.map((part, index) => (
-          <button
-            key={part.title}
-            type="button"
-            onClick={() => {
-              setOpenOnly(part.title);
-              requestAnimationFrame(() => document.getElementById(`skim-part-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-            }}
-            className="rounded-md border px-2.5 py-1 text-[12px] font-medium"
-            style={{
-              borderColor: openOnly === part.title ? PART_CHIP[index] : '#e5e7eb',
-              color: openOnly === part.title ? '#ffffff' : PART_CHIP[index],
-              background: openOnly === part.title ? PART_CHIP[index] : '#ffffff',
-            }}
-          >
-            {part.title}
-          </button>
-        ))}
+        {study3Skim.map((part, index) => {
+          const active = openOnly === part.title;
+          return (
+            <button
+              key={part.title}
+              type="button"
+              onClick={() => {
+                setOpenOnly(part.title);
+                requestAnimationFrame(() => document.getElementById(`skim-part-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+              }}
+              className="rounded border px-2.5 py-1 text-[12px] font-medium"
+              style={{
+                borderColor: active ? LEVEL.chip.activeBg : LEVEL.chip.idleBorder,
+                color: active ? LEVEL.chip.activeText : LEVEL.chip.idleText,
+                background: active ? LEVEL.chip.activeBg : '#ffffff',
+              }}
+            >
+              {part.title}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -105,8 +102,8 @@ export function SkimView() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="키워드·뜻 찾기"
-          className="min-w-[12rem] flex-1 rounded-md border px-2.5 py-1.5 text-[13px] outline-none"
-          style={{ background: '#ffffff', borderColor: '#e5e7eb', color: '#1e293b' }}
+          className="min-w-[12rem] flex-1 rounded border px-2.5 py-1.5 text-[13px] outline-none"
+          style={{ background: '#ffffff', borderColor: LEVEL.chip.idleBorder, color: '#1e293b' }}
         />
         <span className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
           {q || openOnly ? `${shown}개 보임` : `${study3SkimCount}개`}
@@ -121,16 +118,18 @@ export function SkimView() {
             <section
               key={part.title}
               id={`skim-part-${partIndex}`}
-              className="scroll-mt-3 rounded-lg border px-3 py-3 shadow-sm"
-              style={{ background: '#ffffff', borderColor: '#e5e7eb', color: '#1e293b' }}
+              className="scroll-mt-3 rounded-md border px-3 py-3"
+              style={{ background: '#f8fafc', borderColor: LEVEL.part.border, color: LEVEL.part.title }}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-[15px] font-bold leading-6">{part.title}</h2>
-                <span className="text-[12px] text-slate-500">{partCount}개 · {part.groups.length}칸</span>
+                <span className="text-[12px]" style={{ color: LEVEL.part.meta }}>
+                  {partCount}개 · {part.groups.length}칸
+                </span>
               </div>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {part.groups.map((group, index) => (
-                  <GroupBox key={group.title} group={group} tone={TONES[index % TONES.length]} />
+                {part.groups.map((group) => (
+                  <GroupBox key={group.title} group={group} />
                 ))}
               </div>
             </section>
