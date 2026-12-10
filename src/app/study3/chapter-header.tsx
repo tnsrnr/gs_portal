@@ -28,30 +28,32 @@ export function Study3ChapterHeader({ slug, mode }: { slug: string; mode: 'keywo
           <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
             {item.label}
           </h1>
-          <div className="flex rounded-full border p-1" style={{ borderColor: 'var(--border-color)' }}>
-            <button
-              type="button"
-              onClick={() => router.push(`/study3/${slug}`)}
-              className="rounded-full px-3 py-1.5 text-sm font-medium"
-              style={{
-                background: mode === 'roadmap' ? '#0891b2' : 'transparent',
-                color: mode === 'roadmap' ? '#ffffff' : 'var(--text-secondary)',
-              }}
-            >
-              로드맵
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push(`/study3/${slug}/keywords`)}
-              className="rounded-full px-3 py-1.5 text-sm font-medium"
-              style={{
-                background: mode === 'keywords' ? '#0891b2' : 'transparent',
-                color: mode === 'keywords' ? '#ffffff' : 'var(--text-secondary)',
-              }}
-            >
-              키워드
-            </button>
-          </div>
+          {slug !== 'story' && (
+            <div className="flex rounded-full border p-1" style={{ borderColor: 'var(--border-color)' }}>
+              <button
+                type="button"
+                onClick={() => router.push(`/study3/${slug}`)}
+                className="rounded-full px-3 py-1.5 text-sm font-medium"
+                style={{
+                  background: mode === 'roadmap' ? '#0891b2' : 'transparent',
+                  color: mode === 'roadmap' ? '#ffffff' : 'var(--text-secondary)',
+                }}
+              >
+                로드맵
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push(`/study3/${slug}/keywords`)}
+                className="rounded-full px-3 py-1.5 text-sm font-medium"
+                style={{
+                  background: mode === 'keywords' ? '#0891b2' : 'transparent',
+                  color: mode === 'keywords' ? '#ffffff' : 'var(--text-secondary)',
+                }}
+              >
+                키워드
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -354,12 +354,12 @@ export const chapterRoadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   story: {
-    title: '한 이야기로 로드맵',
-    lead: '열두 목차는 한 줄이다. 방향을 정하고, 만들고, 잇고, 잠그고, 남기고, 맞히고, 담는다.',
+    title: '한 이야기로 · 스키밍',
+    lead: '열두 목차의 키워드를 같은 성향끼리 모아 빠르게 훑는다. 익숙해지는 것이 목적이다.',
     sheets: [
       {
-        title: '1장. 열두 칸을 한 줄로',
-        summary: '앞 목차가 정한 것을 다음 목차가 실행한다. 아래 네 묶음은 그 줄의 큰 호흡.',
+        title: '1장. 스키밍 호흡',
+        summary: '방향을 정하고, 일을 끝내고, 서비스로 닿고, 망으로 잇고, 지키고, 데이터와 AI로 보고, 기계·알고리즘·OS·자료구조로 담는다.',
         stages: [
           { step: '1', title: '방향', items: ['경영전략', 'RTE', 'BSC', 'ISP'] },
           { step: '2', title: '실행', items: ['프로젝트', 'WBS', '소프트웨어', 'SDLC'] },
@@ -374,7 +374,7 @@ export const chapterRoadmaps: Record<string, ChapterRoadmapData> = {
           { title: '잇고 지킨다', tone: 'green', items: ['5 네트워크', '6 시큐리티', '7 데이터'] },
           { title: '계산하고 담는다', tone: 'slate', items: ['8 인공지능', '9 시스템', '10 알고리즘', '11 운영체제', '12 자료구조'] },
         ],
-        footer: '이 장은 열두 목차가 이어지는 순서만 본다. 각 목차의 속 흐름은 그 목차의 로드맵에 있다.',
+        footer: '실제 스키밍 목록은 이 목차 화면에서 같은 성향끼리 묶어 보여 준다. 중복 없이 전 키워드를 훑는다.',
       },
     ],
   },

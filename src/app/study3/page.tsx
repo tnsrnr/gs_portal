@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Folder } from 'lucide-react';
 import { studyToc } from '../study2/toc';
 import { study3Keywords } from './keywords';
+import { study3SkimCount } from './skim';
 
 export default function Study3IndexPage() {
   const router = useRouter();
@@ -34,12 +35,12 @@ export default function Study3IndexPage() {
               학습 목차
             </h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              목차를 누르면 로드맵이 열립니다.
+              목차를 누르면 로드맵이 열립니다. 13.한 이야기로는 전 키워드 스키밍입니다.
             </p>
           </div>
           <ul>
             {studyToc.map((item) => {
-              const count = study3Keywords[item.slug]?.length ?? 0;
+              const count = item.slug === 'story' ? study3SkimCount : study3Keywords[item.slug]?.length ?? 0;
               return (
                 <li key={item.slug}>
                   <button

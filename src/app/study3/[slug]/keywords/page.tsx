@@ -8,21 +8,25 @@ import { ProjectCardSample, RelatedKeywordPopup } from '../../card-styles';
 import { study3Cards } from '../../cards';
 import { Study3ChapterHeader } from '../../chapter-header';
 import { KeywordSpeechBar, useKeywordSpeech } from '../../keyword-speech';
+import { SkimView } from '../../skim-view';
 
 export default function Study3KeywordPage() {
   const params = useParams<{ slug: string }>();
   const item = getTocItem(params.slug);
+  const isStory = params.slug === 'story';
   const keywords = study3Keywords[params.slug] ?? [];
-  const cards = study3Cards[params.slug] ?? null;
+  const cards = isStory ? null : study3Cards[params.slug] ?? null;
   const speech = useKeywordSpeech(cards ?? []);
   const [relatedTag, setRelatedTag] = useState<string | null>(null);
 
   return (
     <div className="h-full overflow-y-auto" style={{ background: 'var(--bg-primary)' }}>
-      <div className="mx-auto w-full max-w-4xl px-4 py-8">
+      <div className={`mx-auto w-full px-4 py-8 ${isStory ? 'max-w-7xl' : 'max-w-4xl'}`}>
         <Study3ChapterHeader slug={params.slug} mode="keywords" />
 
-        {!item ? (
+        {isStory ? (
+          <SkimView />
+        ) : !item ? (
           <p style={{ color: 'var(--text-secondary)' }}>없는 목차입니다.</p>
         ) : (
           <div
