@@ -5,9 +5,9 @@ import { study3Skim, study3SkimCount, type SkimGroup } from './skim';
 
 /** 상위→하위: 테두리·배경 깊이만 다르게. 색상 순환 없음. */
 const LEVEL = {
-  part: { border: '#cbd5e1', title: '#0f172a', meta: '#64748b' },
-  group: { border: '#94a3b8', headBg: '#e2e8f0', headText: '#1e293b', body: '#ffffff' },
-  chip: { idleBorder: '#e2e8f0', idleText: '#64748b', activeBg: '#0e7490', activeText: '#ffffff' },
+  part: { border: '#94a3b8', title: '#0f172a', meta: '#64748b' },
+  group: { border: '#64748b', headBg: '#e2e8f0', headText: '#1e293b', body: '#ffffff' },
+  chip: { idleBorder: '#cbd5e1', idleText: '#64748b', activeBg: '#0e7490', activeText: '#ffffff' },
 } as const;
 
 function GroupBox({ group }: { group: SkimGroup }) {
