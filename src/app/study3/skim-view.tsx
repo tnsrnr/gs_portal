@@ -27,18 +27,23 @@ export function SkimView() {
   }, [q, openOnly]);
 
   const shown = parts.reduce((sum, part) => sum + part.groups.reduce((inner, group) => inner + group.lines.length, 0), 0);
-  let cursor = 0;
 
   return (
     <div>
-      <p className="text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
-        스키밍용입니다. 1.경영전략부터 12.자료구조까지 {study3SkimCount}개를 같은 성향끼리 묶었고, 같은 말은 한 줄만 둡니다. 위에서 아래로 여러 번 훑어 익숙해지면 됩니다.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-1.5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[13px] leading-5" style={{ color: 'var(--text-secondary)' }}>
+          1~12 키워드 {study3SkimCount}개 · 같은 성향끼리 · 중복 없음 · 위에서 아래로 훑기
+        </p>
+        <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+          {q || openOnly ? `${shown}개 보임` : `${study3SkimCount}개`}
+        </p>
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-1">
         <button
           type="button"
           onClick={() => setOpenOnly(null)}
-          className="rounded-full border px-2.5 py-1 text-[12px] font-medium"
+          className="rounded border px-2 py-0.5 text-[11px] font-medium"
           style={{
             borderColor: openOnly ? '#e5e7eb' : '#0891b2',
             color: openOnly ? '#64748b' : '#ffffff',
@@ -55,7 +60,7 @@ export function SkimView() {
               setOpenOnly(part.title);
               requestAnimationFrame(() => document.getElementById(`skim-part-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
             }}
-            className="rounded-full border px-2.5 py-1 text-[12px] font-medium"
+            className="rounded border px-2 py-0.5 text-[11px] font-medium"
             style={{
               borderColor: openOnly === part.title ? PART_COLORS[index] : '#e5e7eb',
               color: openOnly === part.title ? '#ffffff' : PART_COLORS[index],
@@ -66,67 +71,61 @@ export function SkimView() {
           </button>
         ))}
       </div>
+
       <input
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="키워드나 뜻으로 찾기"
-        className="mt-3 w-full rounded-lg border px-3 py-2 text-sm outline-none"
+        placeholder="키워드·뜻 찾기"
+        className="mt-2 w-full rounded border px-2.5 py-1.5 text-[13px] outline-none"
         style={{ background: '#ffffff', borderColor: '#e5e7eb', color: '#1e293b' }}
       />
-      <p className="mt-2 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-        {q || openOnly ? `${shown}개 보임 / 전체 ${study3SkimCount}개` : `${study3SkimCount}개 · 같은 성향끼리 묶음 · 중복 없음`}
-      </p>
 
-      <div className="mt-4 flex flex-col gap-7">
+      <div className="mt-3 flex flex-col gap-4">
         {parts.map((part) => {
           const partIndex = study3Skim.findIndex((item) => item.title === part.title);
           const color = PART_COLORS[partIndex] ?? '#0891b2';
           const partCount = part.groups.reduce((sum, group) => sum + group.lines.length, 0);
           return (
-            <section key={part.title} id={`skim-part-${partIndex}`} className="scroll-mt-4">
-              <div className="mb-2 flex items-end justify-between gap-3">
-                <h2 className="text-lg font-bold leading-none" style={{ color }}>
+            <section key={part.title} id={`skim-part-${partIndex}`} className="scroll-mt-3">
+              <div className="mb-1 flex items-baseline gap-2 border-b pb-1" style={{ borderColor: color }}>
+                <h2 className="text-[15px] font-bold leading-none" style={{ color }}>
                   {part.title}
                 </h2>
-                <span className="text-[12px]" style={{ color: '#64748b' }}>
-                  {partCount}개
+                <span className="text-[11px]" style={{ color: '#94a3b8' }}>
+                  {partCount}
                 </span>
               </div>
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-2">
                 {part.groups.map((group) => (
-                  <article key={group.title} className="overflow-hidden rounded-lg border" style={{ background: '#ffffff', borderColor: '#e5e7eb' }}>
-                    <header className="flex items-center justify-between px-3 py-1.5" style={{ background: '#f8fafc', borderBottom: '1px solid #e5e7eb' }}>
-                      <h3 className="text-[13px] font-semibold" style={{ color }}>
+                  <div key={group.title}>
+                    <div className="mb-0.5 flex items-baseline gap-1.5 px-0.5">
+                      <h3 className="text-[12px] font-semibold" style={{ color }}>
                         {group.title}
                       </h3>
-                      <span className="text-[11px]" style={{ color: '#64748b' }}>
+                      <span className="text-[10px]" style={{ color: '#94a3b8' }}>
                         {group.lines.length}
                       </span>
-                    </header>
-                    <ul>
-                      {group.lines.map((line) => {
-                        cursor += 1;
-                        const n = cursor;
-                        return (
-                          <li
-                            key={line.head}
-                            className="grid grid-cols-1 gap-0 border-b px-3 py-1 last:border-b-0 sm:grid-cols-[12.5rem_minmax(0,1fr)_2.75rem] sm:items-baseline sm:gap-x-3"
-                            style={{ borderColor: '#f1f5f9' }}
-                          >
-                            <span className="text-[13px] font-semibold leading-5" style={{ color: '#1e293b' }}>
-                              {line.head}
-                            </span>
-                            <span className="text-[12px] leading-5" style={{ color: '#64748b' }}>
-                              {line.definition}
-                            </span>
-                            <span className="text-[11px] leading-5 sm:text-right" style={{ color: '#94a3b8' }}>
-                              {q || openOnly ? '' : n}
-                            </span>
-                          </li>
-                        );
-                      })}
+                    </div>
+                    <ul className="overflow-hidden rounded border" style={{ borderColor: '#e5e7eb', background: '#ffffff' }}>
+                      {group.lines.map((line, index) => (
+                        <li
+                          key={line.head}
+                          className="grid grid-cols-[minmax(7.5rem,11rem)_minmax(0,1fr)] gap-x-2 px-2 py-[3px] sm:grid-cols-[12rem_minmax(0,1fr)]"
+                          style={{
+                            background: index % 2 === 0 ? '#ffffff' : '#f8fafc',
+                            borderTop: index === 0 ? undefined : '1px solid #f1f5f9',
+                          }}
+                        >
+                          <span className="truncate text-[12px] font-semibold leading-[18px]" style={{ color: '#0f172a' }} title={line.head}>
+                            {line.head}
+                          </span>
+                          <span className="text-[12px] leading-[18px]" style={{ color: '#64748b' }}>
+                            {line.definition}
+                          </span>
+                        </li>
+                      ))}
                     </ul>
-                  </article>
+                  </div>
                 ))}
               </div>
             </section>

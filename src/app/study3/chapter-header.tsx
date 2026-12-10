@@ -9,7 +9,7 @@ export function Study3ChapterHeader({ slug, mode }: { slug: string; mode: 'keywo
   const item = getTocItem(slug);
 
   return (
-    <div className="mb-6">
+    <div className={slug === 'story' ? 'mb-3' : 'mb-6'}>
       <button
         type="button"
         onClick={() => router.push('/study3')}
@@ -24,8 +24,8 @@ export function Study3ChapterHeader({ slug, mode }: { slug: string; mode: 'keywo
         학습 목차
       </button>
       {item && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+        <div className={`flex flex-wrap items-center gap-3 ${slug === 'story' ? 'mt-2' : 'mt-4'}`}>
+          <h1 className={`font-bold ${slug === 'story' ? 'text-xl' : 'text-2xl'}`} style={{ color: 'var(--text-primary)' }}>
             {item.label}
           </h1>
           {slug !== 'story' && (
