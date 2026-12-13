@@ -172,7 +172,7 @@ function TableGroup({
   /** 설명 버전의 2레벨에서는 조각 이름 밑에 1레벨의 조각 설명을 작은 글씨로 붙인다. */
   const showNote = variant === 'notes' && level === 2;
   const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
-  /** 3레벨에서 눌러서 괄호 풀이(영문 전체 이름)를 펼친 키워드. */
+  /** 3레벨에서 조각 이름을 눌러, 그 조각 키워드를 괄호 풀이(영문 전체 이름)까지 펼친 조각. */
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const toggleExpanded = (head: string) =>
     setExpanded((prev) => {
@@ -201,13 +201,36 @@ function TableGroup({
         )}
       </h3>
       <div className={`flex flex-1 flex-col divide-y ${t.rowDivide}`}>
-        {group.chunks.map((chunk) => (
+        {group.chunks.map((chunk) => {
+          const full = level === 3 && expanded.has(chunk.title);
+          return (
           <div
             key={chunk.title}
             className="grid last:flex-1"
             style={{ gridTemplateColumns: `${showNote ? Math.max(widths.label, NOTE_LABEL_REM) : widths.label}rem minmax(0,1fr)` }}
           >
-            <div className={`border-r px-2 leading-5 ${level === 2 ? 'py-1.5' : 'py-2'} ${t.label}`}>
+            <div
+              className={`border-r px-2 leading-5 ${level === 2 ? 'py-1.5' : 'py-2'} ${t.label} ${
+                level === 3
+                  ? 'cursor-pointer select-none hover:!bg-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-700'
+                  : ''
+              } ${full ? '!bg-cyan-100 hover:!bg-cyan-200' : ''}`}
+              {...(level === 3
+                ? {
+                    role: 'button',
+                    tabIndex: 0,
+                    'aria-pressed': full,
+                    title: full ? '눌러서 짧은 이름으로' : '눌러서 뜻 대신 영문 전체 이름 보기',
+                    onClick: () => toggleExpanded(chunk.title),
+                    onKeyDown: (event: React.KeyboardEvent) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        toggleExpanded(chunk.title);
+                      }
+                    },
+                  }
+                : {})}
+            >
               {chunk.title}
               {showNote && (
                 <span className="mt-0.5 block text-[11px] font-normal leading-4 text-slate-700">
@@ -240,8 +263,8 @@ function TableGroup({
               {level >= 3 && (
                 <ul className={`divide-y ${t.rowLine}`}>
                   {chunk.lines.map((line, index) => {
-                    const tail = splitTail(line.topic);
-                    const open = expanded.has(line.head);
+                    /** 펼친 조각에서는 뜻 자리에 "(Business Strategy: 경영전략)" 같은 괄호 풀이가 대신 들어간다. */
+                    const tail = full ? splitTail(line.topic) : '';
                     return (
                       <li
                         key={line.head}
@@ -249,21 +272,9 @@ function TableGroup({
                         style={{ gridTemplateColumns: `${widths.kw}rem minmax(0,1fr)` }}
                       >
                         <span>
-                          {tail ? (
-                            <button
-                              type="button"
-                              aria-expanded={open}
-                              onClick={() => toggleExpanded(line.head)}
-                              className="cursor-pointer rounded-sm text-left hover:bg-cyan-50 hover:underline hover:decoration-dotted focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-700"
-                            >
-                              <span className={t.kw}>{line.head}</span>
-                              {open && <span className="text-[13px] font-normal text-slate-700"> {tail}</span>}
-                            </button>
-                          ) : (
-                            <span className={t.kw}>{line.head}</span>
-                          )}
+                          <span className={t.kw}>{line.head}</span>
                         </span>
-                        <span className={t.def}>{line.definition}</span>
+                        <span className={t.def}>{tail || line.definition}</span>
                       </li>
                     );
                   })}
@@ -271,7 +282,8 @@ function TableGroup({
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
       {picked && (
         <div
