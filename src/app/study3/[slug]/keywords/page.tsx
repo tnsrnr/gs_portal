@@ -8,13 +8,13 @@ import { study3Cards } from '../../cards';
 import { Study3ChapterHeader } from '../../chapter-header';
 import { KeywordSpeechBar, useKeywordSpeech } from '../../keyword-speech';
 import { SkimPiecesView } from '../../skim-pieces-view';
-import { SkimView } from '../../skim-view';
-import { getStudy3TocItem, isSkimSlug } from '../../toc';
+import { getStudy3TocItem, piecesVariant } from '../../toc';
 
 export default function Study3KeywordPage() {
   const params = useParams<{ slug: string }>();
   const item = getStudy3TocItem(params.slug);
-  const skim = isSkimSlug(params.slug);
+  const variant = piecesVariant(params.slug);
+  const skim = variant !== null;
   const keywords = study3Keywords[params.slug] ?? [];
   const cards = skim ? null : study3Cards[params.slug] ?? null;
   const speech = useKeywordSpeech(cards ?? []);
@@ -25,10 +25,8 @@ export default function Study3KeywordPage() {
       <div className={`mx-auto w-full px-4 ${skim ? 'max-w-none py-5' : 'max-w-4xl py-8'}`}>
         <Study3ChapterHeader slug={params.slug} mode="keywords" />
 
-        {params.slug === 'story' ? (
-          <SkimView />
-        ) : params.slug === 'pieces' ? (
-          <SkimPiecesView />
+        {variant ? (
+          <SkimPiecesView variant={variant} />
         ) : !item ? (
           <p style={{ color: 'var(--text-secondary)' }}>없는 목차입니다.</p>
         ) : (

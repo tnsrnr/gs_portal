@@ -21,8 +21,10 @@ export const studyToc: TocItem[] = [
 ];
 
 /** 학습 3 전용. 학습 2 목차에는 넣지 않는다. */
-export const study3OnlyToc: TocItem[] = [{ slug: "pieces", label: "14.조각으로", ready: true }];
+export const study3OnlyToc: TocItem[] = [
+  { slug: "pieces", label: "13.조각으로", ready: true },
+];
 
 export function getTocItem(slug: string) {
-  return studyToc.find((item) => item.slug === slug) ?? study3OnlyToc.find((item) => item.slug === slug);
+  return studyToc.find((item) => item.slug === slug);
 }
