@@ -12,8 +12,7 @@ type Level = 1 | 2 | 3;
 const LEVEL_OPTIONS: { value: Level; label: string; hint: string }[] = [
   { value: 1, label: '1레벨', hint: '칸 + 조각 이름' },
   { value: 2, label: '2레벨', hint: '키워드까지' },
-  { value: 3, label: '3레벨', hint: '뜻까지 전부' },
-];
+  { value: 3, label: '3레벨', hint: '뜻까지 전부' },];
 
 /** 큰 갈래 이름만으로는 막연해서, 그 안에 뭐가 있는지 한 줄로 보여 준다. */
 const PART_SUBTITLE: Record<string, string> = {
@@ -105,6 +104,13 @@ function PartName({ title, muted }: { title: string; muted?: string }) {
   );
 }
 
+/** 카드 제목 끝의 "(영문 풀이: 한글)" 부분만 돌려준다. 없으면 빈 문자열. */
+function splitTail(topic: string) {
+  if (!topic.endsWith(')')) return '';
+  const open = topic.lastIndexOf('(');
+  return open > 0 ? topic.slice(open) : '';
+}
+
 function countLines(chunks: SkimChunk[]) {
   return chunks.reduce((sum, chunk) => sum + chunk.lines.length, 0);
 }
@@ -166,6 +172,15 @@ function TableGroup({
   /** 설명 버전의 2레벨에서는 조각 이름 밑에 1레벨의 조각 설명을 작은 글씨로 붙인다. */
   const showNote = variant === 'notes' && level === 2;
   const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
+  /** 3레벨에서 눌러서 괄호 풀이(영문 전체 이름)를 펼친 키워드. */
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const toggleExpanded = (head: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(head)) next.delete(head);
+      else next.add(head);
+      return next;
+    });
 
   useEffect(() => {
     if (!picked) return;
@@ -179,7 +194,7 @@ function TableGroup({
     <article className={`flex flex-col overflow-hidden rounded border bg-white ${t.table}`}>
       <h3 className={`flex items-baseline justify-between gap-2 px-3 ${level === 2 ? 'py-1.5' : 'py-2'} ${t.groupHead}`}>
         <span className={`leading-6 ${t.groupTitle}`}>{group.title}</span>
-        {level === 3 && (
+        {level >= 3 && (
           <span className={`font-medium ${t.groupMeta}`}>
             {count} · {group.chunks.length}조각
           </span>
@@ -199,7 +214,7 @@ function TableGroup({
                   {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
                 </span>
               )}
-              {level === 3 && <span className={`mt-0.5 block ${t.labelCount}`}>{chunk.lines.length}개</span>}
+              {level >= 3 && <span className={`mt-0.5 block ${t.labelCount}`}>{chunk.lines.length}개</span>}
             </div>
             <div className="min-w-0">
               {level === 2 && (
@@ -222,22 +237,36 @@ function TableGroup({
                   ))}
                 </div>
               )}
-              {level === 3 && (
+              {level >= 3 && (
                 <ul className={`divide-y ${t.rowLine}`}>
-                  {chunk.lines.map((line, index) => (
-                    <li
-                      key={line.head}
-                      className={`grid gap-x-2.5 px-2.5 py-1.5 leading-5 ${t.zebra[index % 2]}`}
-                      style={{ gridTemplateColumns: `${widths.kw}rem minmax(0,1fr)` }}
-                    >
-                      <span>
-                        <span className={t.kw}>
-                          {line.head}
+                  {chunk.lines.map((line, index) => {
+                    const tail = splitTail(line.topic);
+                    const open = expanded.has(line.head);
+                    return (
+                      <li
+                        key={line.head}
+                        className={`grid gap-x-2.5 px-2.5 py-1.5 leading-5 ${t.zebra[index % 2]}`}
+                        style={{ gridTemplateColumns: `${widths.kw}rem minmax(0,1fr)` }}
+                      >
+                        <span>
+                          {tail ? (
+                            <button
+                              type="button"
+                              aria-expanded={open}
+                              onClick={() => toggleExpanded(line.head)}
+                              className="cursor-pointer rounded-sm text-left hover:bg-cyan-50 hover:underline hover:decoration-dotted focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-700"
+                            >
+                              <span className={t.kw}>{line.head}</span>
+                              {open && <span className="text-[13px] font-normal text-slate-700"> {tail}</span>}
+                            </button>
+                          ) : (
+                            <span className={t.kw}>{line.head}</span>
+                          )}
                         </span>
-                      </span>
-                      <span className={t.def}>{line.definition}</span>
-                    </li>
-                  ))}
+                        <span className={t.def}>{line.definition}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -384,7 +413,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               <span className="w-10 tabular-nums">{perRow}개</span>
             </label>
           )}
-          {level === 3 && (
+          {level >= 3 && (
             <label className="flex items-center gap-2">
               키워드 폭
               <input
@@ -466,9 +495,9 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className={`leading-6 ${t.partTitle}`}>
                   <PartName title={part.title} />
-                  {level === 3 && PART_SUBTITLE[part.title] && <span className={`ml-2 font-normal ${t.partSub}`}>{PART_SUBTITLE[part.title]}</span>}
+                  {level >= 3 && PART_SUBTITLE[part.title] && <span className={`ml-2 font-normal ${t.partSub}`}>{PART_SUBTITLE[part.title]}</span>}
                 </h2>
-                {level === 3 && (
+                {level >= 3 && (
                   <span className={t.partMeta}>
                     {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
                   </span>

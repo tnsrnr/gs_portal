@@ -1,6 +1,7 @@
 import { study3Cards } from './cards';
 
-export type SkimLine = { head: string; definition: string };
+/** head는 짧은 이름, topic은 괄호 안 풀이까지 붙은 카드 제목. */
+export type SkimLine = { head: string; topic: string; definition: string };
 export type SkimGroup = { title: string; lines: SkimLine[] };
 export type SkimPart = { title: string; groups: SkimGroup[] };
 
@@ -585,10 +586,13 @@ function buildSkim(): SkimPart[] {
       const key = head.toLowerCase().replace(/\s+/g, '');
       const prev = byKey.get(key);
       if (prev) {
-        if (card.definition.length > prev.definition.length) prev.definition = card.definition;
+        if (card.definition.length > prev.definition.length) {
+          prev.topic = card.topic;
+          prev.definition = card.definition;
+        }
         continue;
       }
-      const line = { head, definition: card.definition };
+      const line: SkimLine = { head, topic: card.topic, definition: card.definition };
       byKey.set(key, line);
       const title = groupOf(slug, head);
       const lines = buckets.get(title) ?? [];
