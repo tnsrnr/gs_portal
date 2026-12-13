@@ -143,6 +143,8 @@ function autoWidths(): Widths {
 
 const AUTO_WIDTHS = autoWidths();
 const WIDTH_KEY = 'study3.pieces.widths';
+/** 설명 버전 2레벨에서 조각 이름 칸의 최소 폭(rem). */
+const NOTE_LABEL_REM = 11;
 const PER_ROW_KEY = 'study3.pieces.perRow';
 const DEFAULT_PER_ROW = 3;
 
@@ -161,6 +163,8 @@ function TableGroup({
 }) {
   const t = THEMES.base;
   const count = countLines(group.chunks);
+  /** 설명 버전의 2레벨에서는 조각 이름 밑에 1레벨의 조각 설명을 작은 글씨로 붙인다. */
+  const showNote = variant === 'notes' && level === 2;
   const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
 
   useEffect(() => {
@@ -183,9 +187,18 @@ function TableGroup({
       </h3>
       <div className={`flex flex-1 flex-col divide-y ${t.rowDivide}`}>
         {group.chunks.map((chunk) => (
-          <div key={chunk.title} className="grid last:flex-1" style={{ gridTemplateColumns: `${widths.label}rem minmax(0,1fr)` }}>
+          <div
+            key={chunk.title}
+            className="grid last:flex-1"
+            style={{ gridTemplateColumns: `${showNote ? Math.max(widths.label, NOTE_LABEL_REM) : widths.label}rem minmax(0,1fr)` }}
+          >
             <div className={`border-r px-2 leading-5 ${level === 2 ? 'py-1.5' : 'py-2'} ${t.label}`}>
               {chunk.title}
+              {showNote && (
+                <span className="mt-0.5 block text-[11px] font-normal leading-4 text-slate-700">
+                  {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
+                </span>
+              )}
               {level === 3 && <span className={`mt-0.5 block ${t.labelCount}`}>{chunk.lines.length}개</span>}
             </div>
             <div className="min-w-0">
@@ -312,7 +325,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
   };
 
   return (
-    <section>
+    <section className="break-keep [overflow-wrap:anywhere]">
       <div role="radiogroup" aria-label="보기 레벨" className="flex flex-wrap gap-2">
         {LEVEL_OPTIONS.map((option) => {
           const active = level === option.value;
@@ -463,7 +476,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               </div>
               <div
                 className={`grid ${level === 2 ? 'mt-2 gap-2' : 'mt-3 gap-2.5'}`}
-                style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${level === 2 ? 24 : 38}rem), 1fr))` }}
+                style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${level === 2 ? (notes ? 32 : 24) : 38}rem), 1fr))` }}
               >
                 {part.groups.map((group) => (
                   <TableGroup key={group.title} group={group} level={level} variant={variant} widths={widths} perRow={perRow} />
