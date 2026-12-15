@@ -9,6 +9,7 @@ export type QuizKeyword = {
   head: string;
   topic: string;
   definition: string;
+  homePart: string;
   homeGroup: string;
   homeChunk: string;
 };
@@ -26,8 +27,8 @@ export type QuizStat = {
   total: number;
 };
 
+/** 예전 localStorage 키. DB로 옮긴 뒤에도 한 번 마이그레이션할 때 쓴다. */
 export const QUIZ_STATS_KEY = 'study3.pieces.quizStats';
-const MAX_STATS = 30;
 
 export function slotKey(groupTitle: string, chunkTitle: string): SlotKey {
   return `${groupTitle}::${chunkTitle}`;
@@ -47,8 +48,10 @@ export function slotLabel(key: SlotKey): string {
 export function buildQuizCatalog() {
   const keywords: QuizKeyword[] = [];
   const slots: SlotKey[] = [];
+  const groupToPart: Record<string, string> = {};
   for (const part of study3SkimPieces) {
     for (const group of part.groups) {
+      groupToPart[group.title] = part.title;
       for (const chunk of group.chunks) {
         slots.push(slotKey(group.title, chunk.title));
         for (const line of chunk.lines) {
@@ -57,6 +60,7 @@ export function buildQuizCatalog() {
             head: line.head,
             topic: line.topic,
             definition: line.definition,
+            homePart: part.title,
             homeGroup: group.title,
             homeChunk: chunk.title,
           });
@@ -64,11 +68,17 @@ export function buildQuizCatalog() {
       }
     }
   }
-  return { keywords, slots };
+  return { keywords, slots, groupToPart };
 }
 
 const CATALOG = buildQuizCatalog();
 export const QUIZ_TOTAL = CATALOG.keywords.length;
+
+/** 슬롯의 갈래(대분류)·칸·조각. */
+export function slotParts(key: SlotKey): { partTitle: string; groupTitle: string; chunkTitle: string } {
+  const { groupTitle, chunkTitle } = parseSlot(key);
+  return { partTitle: CATALOG.groupToPart[groupTitle] ?? '', groupTitle, chunkTitle };
+}
 
 function shuffle<T>(items: T[]): T[] {
   const next = [...items];
@@ -186,23 +196,77 @@ export function formatElapsed(sec: number): string {
   return m > 0 ? `${m}분 ${pad2(s)}초` : `${s}초`;
 }
 
-export function loadQuizStats(): QuizStat[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(QUIZ_STATS_KEY) ?? '[]') as QuizStat[];
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
+type QuizSessionRow = {
+  study_date: string;
+  start_time: string;
+  end_time: string;
+  study_duration: number;
+  misplaced: number;
+  total: number;
+};
+
+function rowToStat(row: QuizSessionRow): QuizStat {
+  return {
+    date: String(row.study_date).slice(0, 10),
+    startTime: row.start_time,
+    endTime: row.end_time,
+    elapsedSec: row.study_duration,
+    misplaced: row.misplaced,
+    total: row.total,
+  };
 }
 
-export function saveQuizStat(stat: QuizStat): QuizStat[] {
-  const next = [stat, ...loadQuizStats()].slice(0, MAX_STATS);
+/** DB에 쌓인 랜덤 퀴즈 기록을 가져온다. */
+export async function fetchQuizStats(limit = 30): Promise<QuizStat[]> {
+  const response = await fetch(`/api/pieces-quiz-sessions?limit=${limit}`);
+  const result = await response.json();
+  if (!result.success || !Array.isArray(result.data)) return [];
+  return result.data.map(rowToStat);
+}
+
+/** 퀴즈 완료분을 DB에 저장하고, 최신 목록을 다시 받아 온다. */
+export async function saveQuizStat(stat: QuizStat): Promise<QuizStat[]> {
+  const response = await fetch('/api/pieces-quiz-sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      study_duration: stat.elapsedSec,
+      study_date: stat.date,
+      start_time: stat.startTime,
+      end_time: stat.endTime,
+      misplaced: stat.misplaced,
+      total: stat.total,
+    }),
+  });
+  const result = await response.json();
+  if (!result.success) throw new Error(result.error || '퀴즈 통계 저장 실패');
+  return fetchQuizStats();
+}
+
+/** 예전에 localStorage에만 있던 기록을 DB로 한 번 옮긴다. */
+export async function migrateLocalQuizStats(): Promise<QuizStat[] | null> {
   try {
-    localStorage.setItem(QUIZ_STATS_KEY, JSON.stringify(next));
+    const raw = JSON.parse(localStorage.getItem(QUIZ_STATS_KEY) ?? '[]') as QuizStat[];
+    if (!Array.isArray(raw) || raw.length === 0) return null;
+    for (const stat of [...raw].reverse()) {
+      await fetch('/api/pieces-quiz-sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          study_duration: stat.elapsedSec,
+          study_date: stat.date,
+          start_time: stat.startTime,
+          end_time: stat.endTime,
+          misplaced: stat.misplaced,
+          total: stat.total,
+        }),
+      });
+    }
+    localStorage.removeItem(QUIZ_STATS_KEY);
+    return fetchQuizStats();
   } catch {
-    /* 저장 실패 무시 */
+    return null;
   }
-  return next;
 }
 
 export function findKeyword(id: string): QuizKeyword | undefined {

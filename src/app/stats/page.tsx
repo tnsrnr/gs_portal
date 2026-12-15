@@ -1,163 +1,99 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { BarChart3, Clock, User, BookOpen, Calendar, TrendingUp } from 'lucide-react';
-import { useTheme } from '@/common/hooks/useTheme';
+import { useEffect, useMemo, useState } from 'react';
+import { BarChart3, Calendar, Clock, TrendingUp } from 'lucide-react';
+import { formatElapsed } from '@/app/study3/skim-pieces-quiz';
 
-interface StudySession {
+type QuizSession = {
   id: number;
-  student_name: string;
-  category_l1: string;
   study_duration: number;
   study_date: string;
+  start_time: string;
+  end_time: string;
+  misplaced: number;
+  total: number;
   created_at: string;
+};
+
+function dateOnly(value: string) {
+  return String(value).slice(0, 10);
 }
 
-interface Statistics {
-  totalSessions: number;
-  totalStudyTime: number; // 초 단위
-  averageStudyTime: number; // 초 단위
-  students: string[];
-  categories: string[];
-  sessionsByCategory: { [key: string]: number };
-  sessionsByStudent: { [key: string]: number };
-  studyTimeByCategory: { [key: string]: number };
-  studyTimeByStudent: { [key: string]: number };
-  sessionsByDate: { [key: string]: number };
+function formatLong(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  if (hours > 0) return `${hours}시간 ${minutes}분`;
+  if (minutes > 0) return `${minutes}분 ${secs}초`;
+  return `${secs}초`;
 }
 
 export default function StatsPage() {
-  const { theme } = useTheme();
-  const [sessions, setSessions] = useState<StudySession[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [statistics, setStatistics] = useState<Statistics | null>(null);
-  const [filterStudent, setFilterStudent] = useState<string>('all');
-  const [filterCategory, setFilterCategory] = useState<string>('all');
-  const [filterDateFrom, setFilterDateFrom] = useState<string>('');
-  const [filterDateTo, setFilterDateTo] = useState<string>('');
+  const [sessions, setSessions] = useState<QuizSession[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
 
   useEffect(() => {
-    fetchSessions();
+    void (async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch('/api/pieces-quiz-sessions?limit=500');
+        const result = await response.json();
+        if (!result.success) throw new Error(result.error || '조회 실패');
+        setSessions(result.data ?? []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '조회 실패');
+        setSessions([]);
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
-  useEffect(() => {
-    if (sessions.length > 0) {
-      calculateStatistics();
-    }
-  }, [sessions, filterStudent, filterCategory, filterDateFrom, filterDateTo]);
+  const filtered = useMemo(() => {
+    return sessions.filter((session) => {
+      const date = dateOnly(session.study_date);
+      if (filterDateFrom && date < filterDateFrom) return false;
+      if (filterDateTo && date > filterDateTo) return false;
+      return true;
+    });
+  }, [sessions, filterDateFrom, filterDateTo]);
 
-  const fetchSessions = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/study-sessions');
-      const result = await response.json();
-      
-      if (result.success) {
-        setSessions(result.data);
-      } else {
-        console.error('Failed to fetch sessions:', result.error);
-      }
-    } catch (error) {
-      console.error('Error fetching sessions:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const calculateStatistics = () => {
-    // 필터 적용
-    let filteredSessions = sessions;
-    
-    if (filterStudent !== 'all') {
-      filteredSessions = filteredSessions.filter(s => s.student_name === filterStudent);
-    }
-    
-    if (filterCategory !== 'all') {
-      filteredSessions = filteredSessions.filter(s => s.category_l1 === filterCategory);
-    }
-    
-    if (filterDateFrom) {
-      filteredSessions = filteredSessions.filter(s => s.study_date >= filterDateFrom);
-    }
-    
-    if (filterDateTo) {
-      filteredSessions = filteredSessions.filter(s => s.study_date <= filterDateTo);
-    }
-
-    const totalSessions = filteredSessions.length;
-    const totalStudyTime = filteredSessions.reduce((sum, s) => sum + s.study_duration, 0);
+  const statistics = useMemo(() => {
+    const totalSessions = filtered.length;
+    const totalStudyTime = filtered.reduce((sum, s) => sum + s.study_duration, 0);
     const averageStudyTime = totalSessions > 0 ? Math.floor(totalStudyTime / totalSessions) : 0;
-
-    const students = Array.from(new Set(filteredSessions.map(s => s.student_name)));
-    const categories = Array.from(new Set(filteredSessions.map(s => s.category_l1)));
-
-    const sessionsByCategory: { [key: string]: number } = {};
-    const sessionsByStudent: { [key: string]: number } = {};
-    const studyTimeByCategory: { [key: string]: number } = {};
-    const studyTimeByStudent: { [key: string]: number } = {};
-    const sessionsByDate: { [key: string]: number } = {};
-
-    filteredSessions.forEach(session => {
-      // 카테고리별 통계
-      sessionsByCategory[session.category_l1] = (sessionsByCategory[session.category_l1] || 0) + 1;
-      studyTimeByCategory[session.category_l1] = (studyTimeByCategory[session.category_l1] || 0) + session.study_duration;
-
-      // 학습자별 통계
-      sessionsByStudent[session.student_name] = (sessionsByStudent[session.student_name] || 0) + 1;
-      studyTimeByStudent[session.student_name] = (studyTimeByStudent[session.student_name] || 0) + session.study_duration;
-
-      // 날짜별 통계
-      sessionsByDate[session.study_date] = (sessionsByDate[session.study_date] || 0) + 1;
-    });
-
-    setStatistics({
-      totalSessions,
-      totalStudyTime,
-      averageStudyTime,
-      students,
-      categories,
-      sessionsByCategory,
-      sessionsByStudent,
-      studyTimeByCategory,
-      studyTimeByStudent,
-      sessionsByDate,
-    });
-  };
-
-  const formatTime = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    
-    if (hours > 0) {
-      return `${hours}시간 ${minutes}분`;
-    } else if (minutes > 0) {
-      return `${minutes}분 ${secs}초`;
-    } else {
-      return `${secs}초`;
+    const fastest = filtered.reduce<number | null>(
+      (min, s) => (min === null || s.study_duration < min ? s.study_duration : min),
+      null,
+    );
+    const byDate: Record<string, { count: number; seconds: number }> = {};
+    for (const session of filtered) {
+      const date = dateOnly(session.study_date);
+      const bucket = byDate[date] ?? { count: 0, seconds: 0 };
+      bucket.count += 1;
+      bucket.seconds += session.study_duration;
+      byDate[date] = bucket;
     }
+    const dateRows = Object.entries(byDate)
+      .map(([date, value]) => ({ date, ...value }))
+      .sort((a, b) => b.date.localeCompare(a.date));
+    return { totalSessions, totalStudyTime, averageStudyTime, fastest, dateRows };
+  }, [filtered]);
+
+  const cardStyle = {
+    background: 'var(--bg-card)',
+    borderColor: 'var(--border-color)',
   };
 
   if (loading) {
     return (
       <div className="min-h-screen p-8" style={{ background: 'var(--bg-primary)' }}>
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-center h-64">
-            <p style={{ color: 'var(--text-secondary)' }}>로딩 중...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!statistics) {
-    return (
-      <div className="min-h-screen p-8" style={{ background: 'var(--bg-primary)' }}>
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-center h-64">
-            <p style={{ color: 'var(--text-secondary)' }}>데이터가 없습니다.</p>
-          </div>
+        <div className="mx-auto flex h-64 max-w-6xl items-center justify-center">
+          <p style={{ color: 'var(--text-secondary)' }}>로딩 중...</p>
         </div>
       </div>
     );
@@ -165,283 +101,176 @@ export default function StatsPage() {
 
   return (
     <div className="min-h-screen p-8" style={{ background: 'var(--bg-primary)' }}>
-      <div className="max-w-7xl mx-auto">
-        {/* 헤더 */}
+      <div className="mx-auto max-w-6xl">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="mb-2 text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>
             학습 통계
           </h1>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            학습 세션 데이터를 기반으로 한 통계 정보입니다.
+            조각으로 랜덤 퀴즈(키워드 제자리 찾기) 완료 시간입니다. DB에 저장됩니다.
           </p>
         </div>
 
-        {/* 필터 */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6 p-4 rounded-lg border"
-          style={{
-            background: 'var(--bg-card)',
-            borderColor: 'var(--border-color)'
-          }}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                학습자
-              </label>
-              <select
-                value={filterStudent}
-                onChange={(e) => setFilterStudent(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border"
-                style={{
-                  background: 'var(--bg-tertiary)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-              >
-                <option value="all">전체</option>
-                {statistics.students.map(student => (
-                  <option key={student} value={student}>{student}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                대분류
-              </label>
-              <select
-                value={filterCategory}
-                onChange={(e) => setFilterCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border"
-                style={{
-                  background: 'var(--bg-tertiary)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-              >
-                <option value="all">전체</option>
-                {statistics.categories.map(category => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                시작일
-              </label>
-              <input
-                type="date"
-                value={filterDateFrom}
-                onChange={(e) => setFilterDateFrom(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border"
-                style={{
-                  background: 'var(--bg-tertiary)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-primary)' }}>
-                종료일
-              </label>
-              <input
-                type="date"
-                value={filterDateTo}
-                onChange={(e) => setFilterDateTo(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border"
-                style={{
-                  background: 'var(--bg-tertiary)',
-                  borderColor: 'var(--border-color)',
-                  color: 'var(--text-primary)'
-                }}
-              />
-            </div>
+        {error && (
+          <div className="mb-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
           </div>
-        </motion.div>
+        )}
 
-        {/* 주요 통계 카드 */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="p-6 rounded-lg border"
-            style={{
-              background: 'var(--bg-card)',
-              borderColor: 'var(--border-color)'
-            }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="p-3 rounded-lg" style={{ background: 'rgba(59, 130, 246, 0.1)' }}>
-                <BarChart3 className="w-6 h-6" style={{ color: 'rgba(59, 130, 246, 1)' }} />
-              </div>
-            </div>
-            <h3 className="text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-              총 학습 세션
-            </h3>
-            <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-              {statistics.totalSessions.toLocaleString()}
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="p-6 rounded-lg border"
-            style={{
-              background: 'var(--bg-card)',
-              borderColor: 'var(--border-color)'
-            }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="p-3 rounded-lg" style={{ background: 'rgba(16, 185, 129, 0.1)' }}>
-                <Clock className="w-6 h-6" style={{ color: 'rgba(16, 185, 129, 1)' }} />
-              </div>
-            </div>
-            <h3 className="text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-              총 학습 시간
-            </h3>
-            <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-              {formatTime(statistics.totalStudyTime)}
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="p-6 rounded-lg border"
-            style={{
-              background: 'var(--bg-card)',
-              borderColor: 'var(--border-color)'
-            }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="p-3 rounded-lg" style={{ background: 'rgba(168, 85, 247, 0.1)' }}>
-                <TrendingUp className="w-6 h-6" style={{ color: 'rgba(168, 85, 247, 1)' }} />
-              </div>
-            </div>
-            <h3 className="text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-              평균 학습 시간
-            </h3>
-            <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-              {formatTime(statistics.averageStudyTime)}
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="p-6 rounded-lg border"
-            style={{
-              background: 'var(--bg-card)',
-              borderColor: 'var(--border-color)'
-            }}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="p-3 rounded-lg" style={{ background: 'rgba(239, 68, 68, 0.1)' }}>
-                <User className="w-6 h-6" style={{ color: 'rgba(239, 68, 68, 1)' }} />
-              </div>
-            </div>
-            <h3 className="text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-              학습자 수
-            </h3>
-            <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-              {statistics.students.length}
-            </p>
-          </motion.div>
+        <div className="mb-6 grid grid-cols-1 gap-4 rounded-lg border p-4 md:grid-cols-2" style={cardStyle}>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium" style={{ color: 'var(--text-primary)' }}>
+              시작일
+            </span>
+            <input
+              type="date"
+              value={filterDateFrom}
+              onChange={(event) => setFilterDateFrom(event.target.value)}
+              className="w-full rounded-lg border px-3 py-2"
+              style={{
+                background: 'var(--bg-tertiary)',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-primary)',
+              }}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium" style={{ color: 'var(--text-primary)' }}>
+              종료일
+            </span>
+            <input
+              type="date"
+              value={filterDateTo}
+              onChange={(event) => setFilterDateTo(event.target.value)}
+              className="w-full rounded-lg border px-3 py-2"
+              style={{
+                background: 'var(--bg-tertiary)',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-primary)',
+              }}
+            />
+          </label>
         </div>
 
-        {/* 상세 통계 */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* 카테고리별 통계 */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="p-6 rounded-lg border"
-            style={{
-              background: 'var(--bg-card)',
-              borderColor: 'var(--border-color)'
-            }}
-          >
-            <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <BookOpen className="w-5 h-5" />
-              카테고리별 통계
-            </h2>
-            <div className="space-y-3">
-              {Object.entries(statistics.sessionsByCategory)
-                .sort((a, b) => b[1] - a[1])
-                .map(([category, count]) => (
-                  <div key={category} className="flex items-center justify-between">
-                    <span style={{ color: 'var(--text-primary)' }}>{category}</span>
-                    <div className="flex items-center gap-4">
-                      <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                        {count}회 ({formatTime(statistics.studyTimeByCategory[category])})
-                      </span>
-                      <div className="w-32 h-2 rounded-full" style={{ background: 'var(--bg-tertiary)' }}>
-                        <div
-                          className="h-2 rounded-full"
-                          style={{
-                            width: `${(count / statistics.totalSessions) * 100}%`,
-                            background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.8) 0%, rgba(168, 85, 247, 0.8) 100%)'
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
+        <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-4">
+          {[
+            {
+              label: '총 완료 횟수',
+              value: statistics.totalSessions.toLocaleString(),
+              icon: BarChart3,
+              color: 'rgba(59, 130, 246, 1)',
+            },
+            {
+              label: '총 학습 시간',
+              value: formatLong(statistics.totalStudyTime),
+              icon: Clock,
+              color: 'rgba(16, 185, 129, 1)',
+            },
+            {
+              label: '평균 완료 시간',
+              value: formatLong(statistics.averageStudyTime),
+              icon: TrendingUp,
+              color: 'rgba(249, 115, 22, 1)',
+            },
+            {
+              label: '최단 기록',
+              value: statistics.fastest === null ? '-' : formatElapsed(statistics.fastest),
+              icon: Calendar,
+              color: 'rgba(168, 85, 247, 1)',
+            },
+          ].map((card) => (
+            <div key={card.label} className="rounded-lg border p-6" style={cardStyle}>
+              <div
+                className="mb-3 inline-flex rounded-lg p-3"
+                style={{ background: card.color.replace('1)', '0.1)') }}
+              >
+                <card.icon className="h-6 w-6" style={{ color: card.color }} />
+              </div>
+              <h3 className="mb-1 text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                {card.label}
+              </h3>
+              <p className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                {card.value}
+              </p>
             </div>
-          </motion.div>
-
-          {/* 학습자별 통계 */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="p-6 rounded-lg border"
-            style={{
-              background: 'var(--bg-card)',
-              borderColor: 'var(--border-color)'
-            }}
-          >
-            <h2 className="text-xl font-bold mb-4 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <User className="w-5 h-5" />
-              학습자별 통계
-            </h2>
-            <div className="space-y-3">
-              {Object.entries(statistics.sessionsByStudent)
-                .sort((a, b) => b[1] - a[1])
-                .map(([student, count]) => (
-                  <div key={student} className="flex items-center justify-between">
-                    <span style={{ color: 'var(--text-primary)' }}>{student}</span>
-                    <div className="flex items-center gap-4">
-                      <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                        {count}회 ({formatTime(statistics.studyTimeByStudent[student])})
-                      </span>
-                      <div className="w-32 h-2 rounded-full" style={{ background: 'var(--bg-tertiary)' }}>
-                        <div
-                          className="h-2 rounded-full"
-                          style={{
-                            width: `${(count / statistics.totalSessions) * 100}%`,
-                            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.8) 0%, rgba(5, 150, 105, 0.8) 100%)'
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </motion.div>
+          ))}
         </div>
+
+        <div className="mb-6 overflow-hidden rounded-lg border" style={cardStyle}>
+          <div className="border-b px-4 py-3" style={{ borderColor: 'var(--border-color)' }}>
+            <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
+              날짜별 학습
+            </h2>
+          </div>
+          {statistics.dateRows.length === 0 ? (
+            <p className="px-4 py-8 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              아직 기록이 없습니다. 학습 3 → 조각으로에서 랜덤 퀴즈를 완료하면 여기에 쌓입니다.
+            </p>
+          ) : (
+            <ul className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
+              {statistics.dateRows.map((row) => (
+                <li
+                  key={row.date}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                  style={{ borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                >
+                  <span className="font-medium">{row.date}</span>
+                  <span style={{ color: 'var(--text-secondary)' }}>{row.count}회</span>
+                  <span className="font-semibold text-cyan-700 dark:text-cyan-300">
+                    {formatLong(row.seconds)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="overflow-hidden rounded-lg border" style={cardStyle}>
+          <div className="border-b px-4 py-3" style={{ borderColor: 'var(--border-color)' }}>
+            <h2 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
+              최근 기록
+            </h2>
+          </div>
+          {filtered.length === 0 ? (
+            <p className="px-4 py-8 text-sm" style={{ color: 'var(--text-secondary)' }}>
+              표시할 기록이 없습니다.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-sm">
+                <thead style={{ background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}>
+                  <tr>
+                    <th className="px-4 py-2 font-medium">날짜</th>
+                    <th className="px-4 py-2 font-medium">시작</th>
+                    <th className="px-4 py-2 font-medium">완료</th>
+                    <th className="px-4 py-2 font-medium">걸린 시간</th>
+                    <th className="px-4 py-2 font-medium">키워드</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.slice(0, 100).map((session) => (
+                    <tr
+                      key={session.id}
+                      className="border-t"
+                      style={{ borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                    >
+                      <td className="px-4 py-2 tabular-nums">{dateOnly(session.study_date)}</td>
+                      <td className="px-4 py-2 tabular-nums">{session.start_time}</td>
+                      <td className="px-4 py-2 tabular-nums">{session.end_time}</td>
+                      <td className="px-4 py-2 font-semibold text-cyan-700 dark:text-cyan-300">
+                        {formatElapsed(session.study_duration)}
+                      </td>
+                      <td className="px-4 py-2 tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                        {session.misplaced}/{session.total}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );

@@ -11,12 +11,13 @@ import {
   formatClock,
   formatDate,
   formatElapsed,
+  fetchQuizStats,
   linesInChunk,
-  loadQuizStats,
+  migrateLocalQuizStats,
   moveKeyword,
   QUIZ_TOTAL,
   saveQuizStat,
-  slotLabel,
+  slotParts,
   type QuizStat,
   type SlotKey,
 } from './skim-pieces-quiz';
@@ -387,7 +388,14 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     } catch {
       /* 무시 */
     }
-    setQuizStats(loadQuizStats());
+    void (async () => {
+      try {
+        const migrated = await migrateLocalQuizStats();
+        setQuizStats(migrated ?? (await fetchQuizStats()));
+      } catch {
+        setQuizStats([]);
+      }
+    })();
   }, []);
 
   useEffect(() => {
@@ -440,12 +448,19 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       misplaced: Math.floor(QUIZ_TOTAL / 2),
       total: QUIZ_TOTAL,
     };
-    setQuizStats(saveQuizStat(stat));
     setQuizLocation(null);
     setQuizStartedAt(null);
     setQuizPick(null);
     setQuizElapsed(elapsedSec);
-    setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸습니다.`);
+    setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸습니다. 저장 중…`);
+    void (async () => {
+      try {
+        setQuizStats(await saveQuizStat(stat));
+        setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸습니다.`);
+      } catch {
+        setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸지만 통계 저장에 실패했습니다.`);
+      }
+    })();
   };
 
   const onQuizPick = (id: string) => {
@@ -703,7 +718,10 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
         </div>
       )}
 
-      {quizPick && (
+      {quizPick && (() => {
+        const picked = findKeyword(quizPick.id);
+        const tail = picked ? splitTail(picked.topic) : '';
+        return (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
           onClick={() => setQuizPick(null)}
@@ -712,42 +730,65 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
             role="dialog"
             aria-modal="true"
             aria-label="키워드 위치 선택"
-            className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-4 shadow-xl"
+            className="w-full max-w-lg rounded-lg border border-slate-300 bg-white p-4 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className="text-[12px] text-slate-500">어디로 옮길까요? (보기 3개)</p>
-                <h4 className="mt-0.5 text-[17px] font-bold text-red-600">{findKeyword(quizPick.id)?.head}</h4>
+                <h4 className="mt-0.5 text-[17px] font-bold text-red-600">
+                  {picked?.head}
+                  {tail && <span className="ml-1.5 text-[12px] font-normal text-slate-600">{tail}</span>}
+                </h4>
+                {picked?.definition && (
+                  <p className="mt-1 text-[12px] leading-5 text-slate-500">{picked.definition}</p>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => setQuizPick(null)}
                 aria-label="닫기"
-                className="rounded px-2 py-0.5 text-[18px] leading-none text-slate-500 hover:bg-slate-100"
+                className="shrink-0 rounded px-2 py-0.5 text-[18px] leading-none text-slate-500 hover:bg-slate-100"
               >
                 ×
               </button>
             </div>
             <ul className="mt-3 space-y-2">
-              {quizPick.choices.map((choice, index) => (
-                <li key={choice}>
-                  <button
-                    type="button"
-                    onClick={() => onQuizMove(choice)}
-                    className="w-full rounded border border-slate-300 px-3 py-2 text-left text-[14px] font-medium text-slate-800 hover:border-cyan-600 hover:bg-cyan-50"
-                  >
-                    <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 text-[12px] font-bold">
-                      {index + 1}
-                    </span>
-                    {slotLabel(choice)}
-                  </button>
-                </li>
-              ))}
+              {quizPick.choices.map((choice, index) => {
+                const { partTitle, groupTitle, chunkTitle } = slotParts(choice);
+                const partName = PART_SUBJECT[partTitle] ?? partTitle;
+                return (
+                  <li key={choice}>
+                    <button
+                      type="button"
+                      onClick={() => onQuizMove(choice)}
+                      className="w-full rounded border border-slate-300 px-3 py-2.5 text-left hover:border-cyan-600 hover:bg-cyan-50"
+                    >
+                      <span className="flex items-start gap-2.5">
+                        <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[12px] font-bold text-slate-700">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 break-keep text-[13px] leading-6 text-slate-800">
+                          <span className="font-bold text-slate-900">{partName || '갈래'}</span>
+                          <span className="mx-1.5 font-normal text-slate-400" aria-hidden>
+                            →
+                          </span>
+                          <span className="font-semibold text-slate-800">{groupTitle}</span>
+                          <span className="mx-1.5 font-normal text-slate-400" aria-hidden>
+                            →
+                          </span>
+                          <span className="font-medium text-cyan-800">{chunkTitle}</span>
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>
-      )}
+        );
+      })()}
     </section>
   );
 }
