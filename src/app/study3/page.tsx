@@ -35,7 +35,7 @@ export default function Study3IndexPage() {
               학습 목차
             </h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              목차를 누르면 로드맵이 열립니다. 13은 칸 안을 조각으로 나눈 표입니다.
+              목차를 누르면 로드맵이 열립니다. 13은 칸·조각 설명이 붙은 표입니다.
             </p>
           </div>
           <ul>

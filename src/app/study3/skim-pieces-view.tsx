@@ -1,8 +1,25 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CHUNK_NOTES, GROUP_NOTES } from './skim-notes';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
+import {
+  buildChoiceSlots,
+  countMisplaced,
+  createRandomPlacement,
+  findKeyword,
+  formatClock,
+  formatDate,
+  formatElapsed,
+  linesInChunk,
+  loadQuizStats,
+  moveKeyword,
+  QUIZ_TOTAL,
+  saveQuizStat,
+  slotLabel,
+  type QuizStat,
+  type SlotKey,
+} from './skim-pieces-quiz';
 
 /** 표 형태 한 가지. */
 export type PiecesVariant = 'base' | 'notes';
@@ -160,12 +177,16 @@ function TableGroup({
   variant,
   widths,
   perRow,
+  quizLocation,
+  onQuizPick,
 }: {
   group: SkimPieceGroup;
   level: Level;
   variant: PiecesVariant;
   widths: Widths;
   perRow: number;
+  quizLocation: Record<string, SlotKey> | null;
+  onQuizPick: (id: string) => void;
 }) {
   const t = THEMES.base;
   const count = countLines(group.chunks);
@@ -203,6 +224,7 @@ function TableGroup({
       <div className={`flex flex-1 flex-col divide-y ${t.rowDivide}`}>
         {group.chunks.map((chunk) => {
           const full = level === 3 && expanded.has(chunk.title);
+          const level2Rows = level === 2 ? linesInChunk(group.title, chunk, quizLocation) : [];
           return (
           <div
             key={chunk.title}
@@ -242,17 +264,27 @@ function TableGroup({
             <div className="min-w-0">
               {level === 2 && (
                 <div className="px-2.5 py-1.5">
-                  {Array.from({ length: Math.ceil(chunk.lines.length / perRow) }, (_, row) => (
+                  {Array.from({ length: Math.ceil(level2Rows.length / perRow) || 1 }, (_, row) => (
                     <p key={row} className={t.kw3}>
-                      {chunk.lines.slice(row * perRow, row * perRow + perRow).map((line, index) => (
-                        <Fragment key={line.head}>
+                      {level2Rows.slice(row * perRow, row * perRow + perRow).map((rowItem, index) => (
+                        <Fragment key={rowItem.kw.id}>
                           {index > 0 && <span className={`mx-1.5 font-normal ${t.sep}`}>|</span>}
                           <button
                             type="button"
-                            onClick={() => setPicked({ chunkTitle: chunk.title, head: line.head, definition: line.definition })}
-                            className="cursor-pointer rounded-sm text-left hover:bg-cyan-50 hover:underline hover:decoration-dotted focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-700"
+                            onClick={() => {
+                              if (quizLocation && rowItem.misplaced) {
+                                onQuizPick(rowItem.kw.id);
+                                return;
+                              }
+                              setPicked({ chunkTitle: chunk.title, head: rowItem.line.head, definition: rowItem.line.definition });
+                            }}
+                            className={`cursor-pointer rounded-sm text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-700 ${
+                              rowItem.misplaced
+                                ? 'font-bold text-red-600 hover:bg-red-50 hover:underline'
+                                : 'hover:bg-cyan-50 hover:underline hover:decoration-dotted'
+                            }`}
                           >
-                            {line.head}
+                            {rowItem.line.head}
                           </button>
                         </Fragment>
                       ))}
@@ -330,6 +362,17 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
   const widths = manual ?? AUTO_WIDTHS;
   /** 2레벨에서 한 줄에 놓을 키워드 수(넘으면 줄바꿈). */
   const [perRow, setPerRow] = useState(DEFAULT_PER_ROW);
+  const [quizLocation, setQuizLocation] = useState<Record<string, SlotKey> | null>(null);
+  const [quizStartedAt, setQuizStartedAt] = useState<Date | null>(null);
+  const [quizElapsed, setQuizElapsed] = useState(0);
+  const [quizStats, setQuizStats] = useState<QuizStat[]>([]);
+  const [quizPick, setQuizPick] = useState<{ id: string; choices: SlotKey[] } | null>(null);
+  const [quizDoneMsg, setQuizDoneMsg] = useState<string | null>(null);
+
+  const misplacedLeft = useMemo(
+    () => (quizLocation ? countMisplaced(quizLocation) : 0),
+    [quizLocation],
+  );
 
   useEffect(() => {
     try {
@@ -344,7 +387,16 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     } catch {
       /* 무시 */
     }
+    setQuizStats(loadQuizStats());
   }, []);
+
+  useEffect(() => {
+    if (!quizStartedAt || !quizLocation || misplacedLeft === 0) return;
+    const tick = window.setInterval(() => {
+      setQuizElapsed(Math.floor((Date.now() - quizStartedAt.getTime()) / 1000));
+    }, 500);
+    return () => window.clearInterval(tick);
+  }, [quizStartedAt, quizLocation, misplacedLeft]);
 
   const changePerRow = (next: number) => {
     setPerRow(next);
@@ -365,34 +417,126 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     }
   };
 
+  const startQuiz = () => {
+    const { location, misplaced } = createRandomPlacement();
+    const started = new Date();
+    setLevel(2);
+    setQuizLocation(location);
+    setQuizStartedAt(started);
+    setQuizElapsed(0);
+    setQuizPick(null);
+    setQuizDoneMsg(`빨간 키워드 ${misplaced}개를 제자리로 옮기세요.`);
+  };
+
+  const finishQuizIfDone = (nextLocation: Record<string, SlotKey>, started: Date) => {
+    if (countMisplaced(nextLocation) > 0) return;
+    const ended = new Date();
+    const elapsedSec = Math.max(1, Math.floor((ended.getTime() - started.getTime()) / 1000));
+    const stat: QuizStat = {
+      date: formatDate(ended),
+      startTime: formatClock(started),
+      endTime: formatClock(ended),
+      elapsedSec,
+      misplaced: Math.floor(QUIZ_TOTAL / 2),
+      total: QUIZ_TOTAL,
+    };
+    setQuizStats(saveQuizStat(stat));
+    setQuizLocation(null);
+    setQuizStartedAt(null);
+    setQuizPick(null);
+    setQuizElapsed(elapsedSec);
+    setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸습니다.`);
+  };
+
+  const onQuizPick = (id: string) => {
+    if (!quizLocation) return;
+    const kw = findKeyword(id);
+    if (!kw) return;
+    setQuizPick({ id, choices: buildChoiceSlots(kw, quizLocation) });
+  };
+
+  const onQuizMove = (dest: SlotKey) => {
+    if (!quizLocation || !quizPick || !quizStartedAt) return;
+    const next = moveKeyword(quizLocation, quizPick.id, dest);
+    setQuizLocation(next);
+    setQuizPick(null);
+    finishQuizIfDone(next, quizStartedAt);
+  };
+
   return (
     <section className="break-keep [overflow-wrap:anywhere]">
-      <div role="radiogroup" aria-label="보기 레벨" className="flex flex-wrap gap-2">
-        {LEVEL_OPTIONS.map((option) => {
-          const active = level === option.value;
-          return (
-            <label
-              key={option.value}
-              className="flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-[13px]"
-              style={{
-                borderColor: active ? '#0e7490' : '#cbd5e1',
-                background: active ? '#ecfeff' : '#ffffff',
-                color: active ? '#0e7490' : '#64748b',
-              }}
-            >
-              <input
-                type="radio"
-                name="piece-level"
-                value={option.value}
-                checked={active}
-                onChange={() => setLevel(option.value)}
-                className="accent-cyan-700"
-              />
-              <span className="font-bold">{option.label}</span>
-              <span className="text-[12px] opacity-80">{option.hint}</span>
-            </label>
-          );
-        })}
+      <div className="flex flex-wrap items-start gap-3">
+        <div role="radiogroup" aria-label="보기 레벨" className="flex flex-wrap gap-2">
+          {LEVEL_OPTIONS.map((option) => {
+            const active = level === option.value;
+            return (
+              <label
+                key={option.value}
+                className="flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-[13px]"
+                style={{
+                  borderColor: active ? '#0e7490' : '#cbd5e1',
+                  background: active ? '#ecfeff' : '#ffffff',
+                  color: active ? '#0e7490' : '#64748b',
+                }}
+              >
+                <input
+                  type="radio"
+                  name="piece-level"
+                  value={option.value}
+                  checked={active}
+                  onChange={() => setLevel(option.value)}
+                  className="accent-cyan-700"
+                />
+                <span className="font-bold">{option.label}</span>
+                <span className="text-[12px] opacity-80">{option.hint}</span>
+              </label>
+            );
+          })}
+        </div>
+        <aside
+          className="min-w-[14rem] flex-1 rounded border border-slate-300 bg-white px-3 py-2 text-[12px] text-slate-700 shadow-sm"
+          aria-label="퀴즈 통계"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-bold text-slate-900">통계</p>
+            {level < 2 && (
+              <button
+                type="button"
+                onClick={startQuiz}
+                className="rounded border border-red-400 bg-red-50 px-2 py-0.5 font-bold text-red-700 hover:bg-red-100"
+              >
+                랜덤
+              </button>
+            )}
+            {quizLocation && quizStartedAt ? (
+              <p className="tabular-nums text-red-600">
+                진행 {formatElapsed(quizElapsed)} · 남은 빨간 키워드 {misplacedLeft}개
+              </p>
+            ) : quizDoneMsg ? (
+              <p className="text-cyan-800">{quizDoneMsg}</p>
+            ) : (
+              <p className="text-slate-500">랜덤으로 시작하면 기록됩니다</p>
+            )}
+          </div>
+          {quizStats.length > 0 ? (
+            <ul className="mt-1.5 max-h-24 space-y-0.5 overflow-y-auto">
+              {quizStats.slice(0, 8).map((stat, index) => (
+                <li key={`${stat.date}-${stat.startTime}-${index}`} className="flex flex-wrap gap-x-2 tabular-nums">
+                  <span className="font-medium text-slate-800">{stat.date}</span>
+                  <span>
+                    {stat.startTime}→{stat.endTime}
+                  </span>
+                  <span className="font-semibold text-cyan-800">{formatElapsed(stat.elapsedSec)}</span>
+                  <span className="text-slate-500">
+                    ({stat.misplaced}/{stat.total})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-slate-400">아직 기록이 없습니다.</p>
+          )}
+        </aside>
       </div>
 
       {level >= 2 && (
@@ -452,6 +596,28 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
           >
             자동(최적)
           </button>
+          <button
+            type="button"
+            onClick={startQuiz}
+            className="rounded border border-red-400 bg-red-50 px-2 py-1 font-bold text-red-700 hover:bg-red-100"
+            title="키워드 절반을 다른 조각으로 옮깁니다"
+          >
+            랜덤
+          </button>
+          {quizLocation && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuizLocation(null);
+                setQuizStartedAt(null);
+                setQuizPick(null);
+                setQuizDoneMsg(null);
+              }}
+              className="rounded border border-slate-300 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50"
+            >
+              퀴즈 취소
+            </button>
+          )}
         </div>
       )}
 
@@ -520,11 +686,66 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                 style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${level === 2 ? (notes ? 32 : 24) : 38}rem), 1fr))` }}
               >
                 {part.groups.map((group) => (
-                  <TableGroup key={group.title} group={group} level={level} variant={variant} widths={widths} perRow={perRow} />
+                  <TableGroup
+                    key={group.title}
+                    group={group}
+                    level={level}
+                    variant={variant}
+                    widths={widths}
+                    perRow={perRow}
+                    quizLocation={quizLocation}
+                    onQuizPick={onQuizPick}
+                  />
                 ))}
               </div>
             </section>
           ))}
+        </div>
+      )}
+
+      {quizPick && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+          onClick={() => setQuizPick(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="키워드 위치 선택"
+            className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-4 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[12px] text-slate-500">어디로 옮길까요? (보기 3개)</p>
+                <h4 className="mt-0.5 text-[17px] font-bold text-red-600">{findKeyword(quizPick.id)?.head}</h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuizPick(null)}
+                aria-label="닫기"
+                className="rounded px-2 py-0.5 text-[18px] leading-none text-slate-500 hover:bg-slate-100"
+              >
+                ×
+              </button>
+            </div>
+            <ul className="mt-3 space-y-2">
+              {quizPick.choices.map((choice, index) => (
+                <li key={choice}>
+                  <button
+                    type="button"
+                    onClick={() => onQuizMove(choice)}
+                    className="w-full rounded border border-slate-300 px-3 py-2 text-left text-[14px] font-medium text-slate-800 hover:border-cyan-600 hover:bg-cyan-50"
+                  >
+                    <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 text-[12px] font-bold">
+                      {index + 1}
+                    </span>
+                    {slotLabel(choice)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
     </section>
