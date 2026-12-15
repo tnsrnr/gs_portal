@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Calendar, Clock, TrendingUp } from 'lucide-react';
-import { formatElapsed } from '@/app/study3/skim-pieces-quiz';
+import { formatElapsed, migrateLocalQuizStats } from '@/app/study3/skim-pieces-quiz';
 
 type QuizSession = {
   id: number;
@@ -40,6 +40,7 @@ export default function StatsPage() {
       setLoading(true);
       setError(null);
       try {
+        await migrateLocalQuizStats();
         const response = await fetch('/api/pieces-quiz-sessions?limit=500');
         const result = await response.json();
         if (!result.success) throw new Error(result.error || '조회 실패');

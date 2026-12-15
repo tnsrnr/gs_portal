@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { CHUNK_NOTES, GROUP_NOTES } from './skim-notes';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
 import {
@@ -11,14 +11,16 @@ import {
   formatClock,
   formatDate,
   formatElapsed,
-  fetchQuizStats,
   linesInChunk,
-  migrateLocalQuizStats,
   moveKeyword,
+  quizMoveChoiceLabel,
+  quizMoveChoices,
+  quizPoolSize,
   QUIZ_TOTAL,
+  resolveMoveCount,
   saveQuizStat,
   slotParts,
-  type QuizStat,
+  type QuizMoveChoice,
   type SlotKey,
 } from './skim-pieces-quiz';
 
@@ -171,6 +173,17 @@ const WIDTH_KEY = 'study3.pieces.widths';
 const NOTE_LABEL_REM = 11;
 const PER_ROW_KEY = 'study3.pieces.perRow';
 const DEFAULT_PER_ROW = 3;
+const QUIZ_MOVE_KEY = 'study3.pieces.quizMove';
+const QUIZ_PART_KEY = 'study3.pieces.quizPart';
+/** null이면 전체 대분류. */
+type QuizPartChoice = string | null;
+
+function parseQuizMoveChoice(raw: string | null, poolSize: number): QuizMoveChoice {
+  if (raw === 'half' || raw === null) return 'half';
+  const n = Number(raw);
+  const options = quizMoveChoices(poolSize);
+  return Number.isInteger(n) && options.includes(n) ? n : 'half';
+}
 
 function TableGroup({
   group,
@@ -366,9 +379,14 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
   const [quizLocation, setQuizLocation] = useState<Record<string, SlotKey> | null>(null);
   const [quizStartedAt, setQuizStartedAt] = useState<Date | null>(null);
   const [quizElapsed, setQuizElapsed] = useState(0);
-  const [quizStats, setQuizStats] = useState<QuizStat[]>([]);
   const [quizPick, setQuizPick] = useState<{ id: string; choices: SlotKey[] } | null>(null);
   const [quizDoneMsg, setQuizDoneMsg] = useState<string | null>(null);
+  const [quizPart, setQuizPart] = useState<QuizPartChoice>(null);
+  const [quizMoveChoice, setQuizMoveChoice] = useState<QuizMoveChoice>('half');
+  const quizTargetRef = useRef(0);
+
+  const quizPool = quizPoolSize(quizPart);
+  const quizMoveOptions = useMemo(() => quizMoveChoices(quizPool), [quizPool]);
 
   const misplacedLeft = useMemo(
     () => (quizLocation ? countMisplaced(quizLocation) : 0),
@@ -388,15 +406,26 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     } catch {
       /* 무시 */
     }
-    void (async () => {
-      try {
-        const migrated = await migrateLocalQuizStats();
-        setQuizStats(migrated ?? (await fetchQuizStats()));
-      } catch {
-        setQuizStats([]);
-      }
-    })();
+    try {
+      const part = localStorage.getItem(QUIZ_PART_KEY);
+      const nextPart = part && PART_SUBJECT[part] ? part : null;
+      setQuizPart(nextPart);
+      setQuizMoveChoice(parseQuizMoveChoice(localStorage.getItem(QUIZ_MOVE_KEY), quizPoolSize(nextPart)));
+    } catch {
+      /* 무시 */
+    }
   }, []);
+
+  useEffect(() => {
+    if (quizMoveChoice !== 'half' && !quizMoveOptions.includes(quizMoveChoice)) {
+      setQuizMoveChoice('half');
+      try {
+        localStorage.setItem(QUIZ_MOVE_KEY, 'half');
+      } catch {
+        /* 무시 */
+      }
+    }
+  }, [quizMoveChoice, quizMoveOptions]);
 
   useEffect(() => {
     if (!quizStartedAt || !quizLocation || misplacedLeft === 0) return;
@@ -425,28 +454,54 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     }
   };
 
+  const changeQuizPart = (next: QuizPartChoice) => {
+    setQuizPart(next);
+    try {
+      if (next) localStorage.setItem(QUIZ_PART_KEY, next);
+      else localStorage.removeItem(QUIZ_PART_KEY);
+    } catch {
+      /* 무시 */
+    }
+  };
+
+  const changeQuizMove = (next: QuizMoveChoice) => {
+    setQuizMoveChoice(next);
+    try {
+      localStorage.setItem(QUIZ_MOVE_KEY, String(next));
+    } catch {
+      /* 무시 */
+    }
+  };
+
   const startQuiz = () => {
-    const { location, misplaced } = createRandomPlacement();
+    const moveCount = resolveMoveCount(quizMoveChoice, quizPool);
+    const { location, misplaced } = createRandomPlacement(moveCount, quizPart);
+    if (misplaced === 0) {
+      setQuizDoneMsg('이 대분류에는 섞을 키워드가 없습니다.');
+      return;
+    }
     const started = new Date();
     setLevel(2);
     setQuizLocation(location);
     setQuizStartedAt(started);
     setQuizElapsed(0);
     setQuizPick(null);
-    setQuizDoneMsg(`빨간 키워드 ${misplaced}개를 제자리로 옮기세요.`);
+    quizTargetRef.current = misplaced;
+    const scope = quizPart ? PART_SUBJECT[quizPart] ?? quizPart : '전체';
+    setQuizDoneMsg(`${scope} · 빨간 키워드 ${misplaced}개를 제자리로 옮기세요.`);
   };
 
   const finishQuizIfDone = (nextLocation: Record<string, SlotKey>, started: Date) => {
     if (countMisplaced(nextLocation) > 0) return;
     const ended = new Date();
     const elapsedSec = Math.max(1, Math.floor((ended.getTime() - started.getTime()) / 1000));
-    const stat: QuizStat = {
+    const stat = {
       date: formatDate(ended),
       startTime: formatClock(started),
       endTime: formatClock(ended),
       elapsedSec,
-      misplaced: Math.floor(QUIZ_TOTAL / 2),
-      total: QUIZ_TOTAL,
+      misplaced: quizTargetRef.current || resolveMoveCount(quizMoveChoice, quizPool),
+      total: quizPool || QUIZ_TOTAL,
     };
     setQuizLocation(null);
     setQuizStartedAt(null);
@@ -455,7 +510,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸습니다. 저장 중…`);
     void (async () => {
       try {
-        setQuizStats(await saveQuizStat(stat));
+        await saveQuizStat(stat);
         setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸습니다.`);
       } catch {
         setQuizDoneMsg(`완료! ${formatElapsed(elapsedSec)} 걸렸지만 통계 저장에 실패했습니다.`);
@@ -480,161 +535,158 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
   return (
     <section className="break-keep [overflow-wrap:anywhere]">
-      <div className="flex flex-wrap items-start gap-3">
-        <div role="radiogroup" aria-label="보기 레벨" className="flex flex-wrap gap-2">
-          {LEVEL_OPTIONS.map((option) => {
-            const active = level === option.value;
-            return (
-              <label
-                key={option.value}
-                className="flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-[13px]"
-                style={{
-                  borderColor: active ? '#0e7490' : '#cbd5e1',
-                  background: active ? '#ecfeff' : '#ffffff',
-                  color: active ? '#0e7490' : '#64748b',
-                }}
-              >
-                <input
-                  type="radio"
-                  name="piece-level"
-                  value={option.value}
-                  checked={active}
-                  onChange={() => setLevel(option.value)}
-                  className="accent-cyan-700"
-                />
-                <span className="font-bold">{option.label}</span>
-                <span className="text-[12px] opacity-80">{option.hint}</span>
-              </label>
-            );
-          })}
-        </div>
-        <aside
-          className="min-w-[14rem] flex-1 rounded border border-slate-300 bg-white px-3 py-2 text-[12px] text-slate-700 shadow-sm"
-          aria-label="퀴즈 통계"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-bold text-slate-900">통계</p>
-            {level < 2 && (
-              <button
-                type="button"
-                onClick={startQuiz}
-                className="rounded border border-red-400 bg-red-50 px-2 py-0.5 font-bold text-red-700 hover:bg-red-100"
-              >
-                랜덤
-              </button>
-            )}
-            {quizLocation && quizStartedAt ? (
-              <p className="tabular-nums text-red-600">
-                진행 {formatElapsed(quizElapsed)} · 남은 빨간 키워드 {misplacedLeft}개
-              </p>
-            ) : quizDoneMsg ? (
-              <p className="text-cyan-800">{quizDoneMsg}</p>
-            ) : (
-              <p className="text-slate-500">랜덤으로 시작하면 기록됩니다</p>
-            )}
-          </div>
-          {quizStats.length > 0 ? (
-            <ul className="mt-1.5 max-h-24 space-y-0.5 overflow-y-auto">
-              {quizStats.slice(0, 8).map((stat, index) => (
-                <li key={`${stat.date}-${stat.startTime}-${index}`} className="flex flex-wrap gap-x-2 tabular-nums">
-                  <span className="font-medium text-slate-800">{stat.date}</span>
-                  <span>
-                    {stat.startTime}→{stat.endTime}
-                  </span>
-                  <span className="font-semibold text-cyan-800">{formatElapsed(stat.elapsedSec)}</span>
-                  <span className="text-slate-500">
-                    ({stat.misplaced}/{stat.total})
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-1 text-slate-400">아직 기록이 없습니다.</p>
-          )}
-        </aside>
+      <div role="radiogroup" aria-label="보기 레벨" className="flex flex-wrap gap-2">
+        {LEVEL_OPTIONS.map((option) => {
+          const active = level === option.value;
+          return (
+            <label
+              key={option.value}
+              className="flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-[13px]"
+              style={{
+                borderColor: active ? '#0e7490' : '#cbd5e1',
+                background: active ? '#ecfeff' : '#ffffff',
+                color: active ? '#0e7490' : '#64748b',
+              }}
+            >
+              <input
+                type="radio"
+                name="piece-level"
+                value={option.value}
+                checked={active}
+                onChange={() => setLevel(option.value)}
+                className="accent-cyan-700"
+              />
+              <span className="font-bold">{option.label}</span>
+              <span className="text-[12px] opacity-80">{option.hint}</span>
+            </label>
+          );
+        })}
       </div>
 
-      {level >= 2 && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-slate-600">
-          <label className="flex items-center gap-2">
-            조각 이름 폭
-            <input
-              type="range"
-              min={4}
-              max={12}
-              step={0.5}
-              value={widths.label}
-              onChange={(event) => changeWidths({ ...widths, label: Number(event.target.value) })}
-              className="w-28 accent-cyan-700"
-            />
-            <span className="w-10 tabular-nums">{widths.label}rem</span>
-          </label>
-          {level === 2 && (
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-slate-600">
+        {level >= 2 && (
+          <>
             <label className="flex items-center gap-2">
-              한 줄 키워드 수
-              <input
-                type="range"
-                min={1}
-                max={10}
-                step={1}
-                value={perRow}
-                onChange={(event) => changePerRow(Number(event.target.value))}
-                className="w-28 accent-cyan-700"
-              />
-              <span className="w-10 tabular-nums">{perRow}개</span>
-            </label>
-          )}
-          {level >= 3 && (
-            <label className="flex items-center gap-2">
-              키워드 폭
+              조각 이름 폭
               <input
                 type="range"
                 min={4}
-                max={18}
+                max={12}
                 step={0.5}
-                value={widths.kw}
-                onChange={(event) => changeWidths({ ...widths, kw: Number(event.target.value) })}
+                value={widths.label}
+                onChange={(event) => changeWidths({ ...widths, label: Number(event.target.value) })}
                 className="w-28 accent-cyan-700"
               />
-              <span className="w-10 tabular-nums">{widths.kw}rem</span>
+              <span className="w-10 tabular-nums">{widths.label}rem</span>
             </label>
-          )}
-          <button
-            type="button"
-            onClick={() => changeWidths(null)}
-            className="rounded border px-2 py-1 font-medium"
-            style={{
-              borderColor: manual ? '#cbd5e1' : '#0e7490',
-              background: manual ? '#ffffff' : '#0e7490',
-              color: manual ? '#475569' : '#ffffff',
-            }}
-          >
-            자동(최적)
-          </button>
-          <button
-            type="button"
-            onClick={startQuiz}
-            className="rounded border border-red-400 bg-red-50 px-2 py-1 font-bold text-red-700 hover:bg-red-100"
-            title="키워드 절반을 다른 조각으로 옮깁니다"
-          >
-            랜덤
-          </button>
-          {quizLocation && (
+            {level === 2 && (
+              <label className="flex items-center gap-2">
+                한 줄 키워드 수
+                <input
+                  type="range"
+                  min={1}
+                  max={10}
+                  step={1}
+                  value={perRow}
+                  onChange={(event) => changePerRow(Number(event.target.value))}
+                  className="w-28 accent-cyan-700"
+                />
+                <span className="w-10 tabular-nums">{perRow}개</span>
+              </label>
+            )}
+            {level >= 3 && (
+              <label className="flex items-center gap-2">
+                키워드 폭
+                <input
+                  type="range"
+                  min={4}
+                  max={18}
+                  step={0.5}
+                  value={widths.kw}
+                  onChange={(event) => changeWidths({ ...widths, kw: Number(event.target.value) })}
+                  className="w-28 accent-cyan-700"
+                />
+                <span className="w-10 tabular-nums">{widths.kw}rem</span>
+              </label>
+            )}
             <button
               type="button"
-              onClick={() => {
-                setQuizLocation(null);
-                setQuizStartedAt(null);
-                setQuizPick(null);
-                setQuizDoneMsg(null);
+              onClick={() => changeWidths(null)}
+              className="rounded border px-2 py-1 font-medium"
+              style={{
+                borderColor: manual ? '#cbd5e1' : '#0e7490',
+                background: manual ? '#ffffff' : '#0e7490',
+                color: manual ? '#475569' : '#ffffff',
               }}
-              className="rounded border border-slate-300 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50"
             >
-              퀴즈 취소
+              자동(최적)
             </button>
-          )}
-        </div>
-      )}
+          </>
+        )}
+        <label className="flex items-center gap-1.5">
+          대분류
+          <select
+            value={quizPart ?? ''}
+            disabled={!!quizLocation}
+            onChange={(event) => changeQuizPart(event.target.value || null)}
+            className="max-w-[12rem] rounded border border-slate-300 bg-white px-1.5 py-1 text-[12.5px] text-slate-700 disabled:opacity-60"
+          >
+            <option value="">전체({QUIZ_TOTAL}개)</option>
+            {study3SkimPieces.map((part) => (
+              <option key={part.title} value={part.title}>
+                {PART_SUBJECT[part.title] ?? part.title}({quizPoolSize(part.title)}개)
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5">
+          랜덤 개수
+          <select
+            value={String(quizMoveChoice)}
+            disabled={!!quizLocation}
+            onChange={(event) =>
+              changeQuizMove(event.target.value === 'half' ? 'half' : Number(event.target.value))
+            }
+            className="rounded border border-slate-300 bg-white px-1.5 py-1 text-[12.5px] text-slate-700 disabled:opacity-60"
+          >
+            {quizMoveOptions.map((option) => (
+              <option key={String(option)} value={String(option)}>
+                {quizMoveChoiceLabel(option, quizPool)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={startQuiz}
+          disabled={!!quizLocation}
+          className="rounded border border-red-400 bg-red-50 px-2 py-1 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
+          title={`${quizPart ? PART_SUBJECT[quizPart] ?? quizPart : '전체'} · ${quizMoveChoiceLabel(quizMoveChoice, quizPool)}`}
+        >
+          랜덤
+        </button>
+        {quizLocation && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuizLocation(null);
+              setQuizStartedAt(null);
+              setQuizPick(null);
+              setQuizDoneMsg(null);
+            }}
+            className="rounded border border-slate-300 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50"
+          >
+            퀴즈 취소
+          </button>
+        )}
+        {quizLocation && quizStartedAt ? (
+          <p className="tabular-nums font-medium text-red-600">
+            진행 {formatElapsed(quizElapsed)} · 남은 빨간 키워드 {misplacedLeft}개
+          </p>
+        ) : quizDoneMsg ? (
+          <p className="font-medium text-cyan-800">{quizDoneMsg}</p>
+        ) : null}
+      </div>
 
       {level === 1 && (
         <div className="mt-3 grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 30rem), 1fr))' }}>
@@ -735,7 +787,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[12px] text-slate-500">어디로 옮길까요? (보기 3개)</p>
+                <p className="text-[12px] text-slate-500">어디로 옮길까요? (보기 2개)</p>
                 <h4 className="mt-0.5 text-[17px] font-bold text-red-600">
                   {picked?.head}
                   {tail && <span className="ml-1.5 text-[12px] font-normal text-slate-600">{tail}</span>}

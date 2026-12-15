@@ -89,26 +89,62 @@ function shuffle<T>(items: T[]): T[] {
   return next;
 }
 
-/** 절반 정도를 다른 조각으로 옮긴 배치. id → 현재 슬롯 */
-export function createRandomPlacement(): { location: Record<string, SlotKey>; misplaced: number } {
+/** 랜덤으로 옮길 개수. 'half'면 전체의 절반. */
+export type QuizMoveChoice = 'half' | number;
+
+/** 선택지: 절반 + 100개 단위. 풀이 100 미만이면 전체 개수도 넣는다. */
+export function quizMoveChoices(total = QUIZ_TOTAL): QuizMoveChoice[] {
+  const choices: QuizMoveChoice[] = ['half'];
+  for (let n = 100; n <= total; n += 100) choices.push(n);
+  if (total > 0 && total < 100) choices.push(total);
+  return choices;
+}
+
+export function resolveMoveCount(choice: QuizMoveChoice, total = QUIZ_TOTAL): number {
+  if (choice === 'half') return Math.max(1, Math.floor(total / 2));
+  return Math.min(total, Math.max(1, choice));
+}
+
+export function quizMoveChoiceLabel(choice: QuizMoveChoice, total = QUIZ_TOTAL): string {
+  if (choice === 'half') return `절반(${Math.floor(total / 2)}개)`;
+  if (choice === total && total < 100) return `전체(${total}개)`;
+  return `${choice}개`;
+}
+
+/** 대분류(갈래)별 키워드 수. partTitle이 null이면 전체. */
+export function quizPoolSize(partTitle: string | null = null): number {
+  if (!partTitle) return QUIZ_TOTAL;
+  return CATALOG.keywords.filter((kw) => kw.homePart === partTitle).length;
+}
+
+/** 지정한 개수만큼 다른 조각으로 옮긴 배치. partTitle이 있으면 그 대분류 안에서만. */
+export function createRandomPlacement(
+  moveCount: number,
+  partTitle: string | null = null,
+): { location: Record<string, SlotKey>; misplaced: number } {
   const { keywords, slots } = CATALOG;
+  const pool = partTitle ? keywords.filter((kw) => kw.homePart === partTitle) : keywords;
+  const poolSlots = partTitle
+    ? Array.from(new Set(pool.map((kw) => slotKey(kw.homeGroup, kw.homeChunk))))
+    : slots;
   const location: Record<string, SlotKey> = {};
   for (const kw of keywords) {
     location[kw.id] = slotKey(kw.homeGroup, kw.homeChunk);
   }
-  const moveCount = Math.max(1, Math.floor(keywords.length / 2));
-  const targets = shuffle(keywords).slice(0, moveCount);
+  if (pool.length === 0 || poolSlots.length === 0) return { location, misplaced: 0 };
+  const count = Math.min(pool.length, Math.max(1, Math.floor(moveCount)));
+  const targets = shuffle(pool).slice(0, count);
   for (const kw of targets) {
     const home = slotKey(kw.homeGroup, kw.homeChunk);
     let dest = home;
     let guard = 0;
-    while (dest === home && guard < 20) {
-      dest = slots[Math.floor(Math.random() * slots.length)];
+    while (dest === home && guard < 40) {
+      dest = poolSlots[Math.floor(Math.random() * poolSlots.length)];
       guard += 1;
     }
-    location[kw.id] = dest;
+    if (dest !== home) location[kw.id] = dest;
   }
-  return { location, misplaced: targets.length };
+  return { location, misplaced: targets.filter((kw) => location[kw.id] !== slotKey(kw.homeGroup, kw.homeChunk)).length };
 }
 
 export function homeSlot(kw: QuizKeyword): SlotKey {
@@ -157,16 +193,32 @@ export function linesInChunk(
   }));
 }
 
-/** 정답 1 + 오답 2. */
+/** 오답 후보가 정답과 얼마나 가까운지. 클수록 그럴듯하다. */
+function plausibilityScore(kw: QuizKeyword, slot: SlotKey): number {
+  const { partTitle, groupTitle, chunkTitle } = slotParts(slot);
+  let score = 0;
+  if (groupTitle === kw.homeGroup) score += 100;
+  else if (partTitle === kw.homePart) score += 40;
+  // 같은 칸의 다른 조각이면 가장 그럴듯. 같은 갈래의 다른 칸이면 그다음.
+  if (groupTitle === kw.homeGroup && chunkTitle !== kw.homeChunk) score += 20;
+  return score;
+}
+
+/** 정답 1 + 그럴듯한 오답 1. 보기 2개. */
 export function buildChoiceSlots(kw: QuizKeyword, location: Record<string, SlotKey>): SlotKey[] {
   const home = homeSlot(kw);
-  const others = CATALOG.slots.filter((s) => s !== home && s !== location[kw.id]);
-  const wrong = shuffle(others).slice(0, 2);
-  while (wrong.length < 2) {
-    const filler = CATALOG.slots.find((s) => s !== home && !wrong.includes(s));
-    if (!filler) break;
-    wrong.push(filler);
-  }
+  const current = location[kw.id];
+  const others = CATALOG.slots.filter((s) => s !== home && s !== current);
+  if (others.length === 0) return [home];
+
+  // 점수 높은 순으로 두고, 동점이면 섞는다. 상위 후보 중에서 하나 고른다.
+  const ranked = [...others].sort((a, b) => {
+    const diff = plausibilityScore(kw, b) - plausibilityScore(kw, a);
+    return diff !== 0 ? diff : Math.random() - 0.5;
+  });
+  const bestScore = plausibilityScore(kw, ranked[0]);
+  const top = ranked.filter((s) => plausibilityScore(kw, s) >= bestScore - 20);
+  const wrong = shuffle(top.length > 0 ? top : ranked).slice(0, 1);
   return shuffle([home, ...wrong]);
 }
 
