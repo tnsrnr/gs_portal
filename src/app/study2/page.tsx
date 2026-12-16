@@ -33,7 +33,7 @@ export default function Study2IndexPage() {
               학습 목차
             </h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              목차를 누르면 해당 학습 화면으로 들어갑니다.
+              목차를 누르면 쉽게 이해하기·개념 요약 PDF로 들어갑니다.
             </p>
           </div>
           <ul>

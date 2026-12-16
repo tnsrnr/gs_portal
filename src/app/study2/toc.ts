@@ -17,7 +17,6 @@ export const studyToc: TocItem[] = [
   { slug: "algorithm", label: "10.알고리즘", ready: true },
   { slug: "os", label: "11.운영체제", ready: true },
   { slug: "data-structure", label: "12.자료구조", ready: true },
-  { slug: "story", label: "13.한 이야기로", ready: true },
 ];
 
 /** 학습 3 전용. 학습 2 목차에는 넣지 않는다. */
