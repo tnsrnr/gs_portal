@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { CHUNK_NOTES, GROUP_NOTES } from './skim-notes';
+import { CHUNK_NOTES, GROUP_NOTES, PART_NOTES } from './skim-notes';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
 import {
   buildChoiceSlots,
@@ -269,7 +269,7 @@ function TableGroup({
             >
               {chunk.title}
               {showNote && (
-                <span className="mt-0.5 block text-[11px] font-normal leading-4 text-slate-700">
+                <span className="mt-0.5 block text-[10px] font-normal leading-[1.4] text-slate-700">
                   {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
                 </span>
               )}
@@ -695,12 +695,21 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               <h2 className={`px-3 py-1.5 leading-6 ${t.groupHead} ${t.groupTitle}`}>
                 <PartName title={part.title} muted="text-slate-300" />
               </h2>
+              {notes && PART_NOTES[part.title] && (
+                <p className="border-b border-slate-300 bg-slate-50 px-3 py-1.5 text-[10px] font-normal leading-[1.4] text-slate-700">
+                  {PART_NOTES[part.title]}
+                </p>
+              )}
               <div className={`flex flex-1 flex-col divide-y ${t.rowDivide}`}>
                 {part.groups.map((group) => (
                   <div key={group.title} className={`grid last:flex-1 ${notes ? 'grid-cols-[9.5rem_minmax(0,1fr)] sm:grid-cols-[12.5rem_minmax(0,1fr)]' : 'grid-cols-[7.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]'}`}>
                     <div className={`border-r px-2.5 py-1.5 leading-5 ${t.label}`}>
                       {group.title}
-                      {notes && <span className="mt-0.5 block text-[11px] font-normal leading-4 text-slate-700">{GROUP_NOTES[group.title]}</span>}
+                      {notes && GROUP_NOTES[group.title] && (
+                        <span className="mt-0.5 block text-[10px] font-normal leading-[1.4] text-slate-700">
+                          {GROUP_NOTES[group.title]}
+                        </span>
+                      )}
                     </div>
                     {notes ? (
                       <ul className={`divide-y ${t.rowLine}`}>
@@ -711,7 +720,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                             style={{ gridTemplateColumns: '7.5rem minmax(0,1fr)' }}
                           >
                             <span className="text-[13px] font-bold text-slate-900">{chunk.title}</span>
-                            <span className="text-[13px] text-slate-600">{CHUNK_NOTES[`${group.title}/${chunk.title}`]}</span>
+                            <span className="text-[12px] text-slate-600">{CHUNK_NOTES[`${group.title}/${chunk.title}`]}</span>
                           </li>
                         ))}
                       </ul>
