@@ -205,7 +205,7 @@ export default function StatsPage() {
           </div>
           {statistics.dateRows.length === 0 ? (
             <p className="px-4 py-8 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              아직 기록이 없습니다. 학습 3 → 조각으로에서 랜덤 퀴즈를 완료하면 여기에 쌓입니다.
+              아직 기록이 없습니다. 학습 3 → 학습에서 랜덤 퀴즈를 완료하면 여기에 쌓입니다.
             </p>
           ) : (
             <ul className="divide-y" style={{ borderColor: 'var(--border-color)' }}>

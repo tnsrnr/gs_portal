@@ -36,116 +36,215 @@ function Box({ box }: { box: RoadBox }) {
   );
 }
 
+const sectionTone = [
+  { bar: '#0891b2', soft: '#ecfeff', ink: '#155e75', chip: '#cffafe' },
+  { bar: '#2563eb', soft: '#eff6ff', ink: '#1e40af', chip: '#dbeafe' },
+  { bar: '#7c3aed', soft: '#f5f3ff', ink: '#5b21b6', chip: '#ede9fe' },
+  { bar: '#059669', soft: '#ecfdf5', ink: '#065f46', chip: '#d1fae5' },
+  { bar: '#d97706', soft: '#fffbeb', ink: '#92400e', chip: '#fde68a' },
+] as const;
+
+function sectionIndexFromHeading(text: string) {
+  const match = text.match(/^(\d+)\./);
+  if (match) return (Number(match[1]) - 1) % sectionTone.length;
+  return 4;
+}
+
+type BlockSection = { heading: string | null; toneIndex: number; items: { block: RoadBlock; key: number }[] };
+
+function groupBlocks(blocks: RoadBlock[]): BlockSection[] {
+  const sections: BlockSection[] = [];
+  let current: BlockSection = { heading: null, toneIndex: 0, items: [] };
+
+  blocks.forEach((block, key) => {
+    if (block.type === 'h') {
+      if (current.heading || current.items.length) sections.push(current);
+      current = { heading: block.text, toneIndex: sectionIndexFromHeading(block.text), items: [] };
+      return;
+    }
+    current.items.push({ block, key });
+  });
+
+  if (current.heading || current.items.length) sections.push(current);
+  return sections;
+}
+
+function BlockBody({ block, toneIndex }: { block: RoadBlock; toneIndex: number }) {
+  const tone = sectionTone[toneIndex];
+
+  if (block.type === 'p') {
+    return <p className="text-[12px] font-normal leading-5 text-slate-500">{block.text}</p>;
+  }
+
+  if (block.type === 'flow') {
+    return (
+      <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {block.items.map((item, step) => (
+          <li key={item.num} className="flex gap-2.5 rounded-md border bg-white px-2.5 py-2.5" style={{ borderColor: tone.chip }}>
+            <span
+              className="mt-0.5 flex h-7 min-w-7 shrink-0 items-center justify-center rounded px-1 text-[13px] font-black text-white"
+              style={{ background: tone.bar }}
+            >
+              {item.num || String(step + 1)}
+            </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-black leading-5 tracking-tight" style={{ color: tone.ink }}>
+                {item.title}
+              </p>
+              <p className="mt-1 text-[12px] font-bold leading-4 text-slate-800">{item.terms}</p>
+              <p className="mt-0.5 text-[11px] font-normal leading-4 text-slate-500">{item.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  if (block.type === 'area') {
+    return (
+      <article className="overflow-hidden rounded-md border bg-white" style={{ borderColor: tone.chip }}>
+        <div className="px-3 py-2.5" style={{ background: tone.soft, borderBottom: `1px solid ${tone.chip}` }}>
+          <h5 className="text-[14px] font-black leading-5 tracking-tight" style={{ color: tone.ink }}>
+            {block.title}
+          </h5>
+          <p className="mt-1 text-[11px] font-normal leading-4 text-slate-500">{block.lead}</p>
+        </div>
+        <ul className="divide-y divide-slate-100">
+          {block.rows.map((row) => (
+            <li key={row.term} className="grid grid-cols-[8rem_1fr] items-start gap-2 px-3 py-2">
+              <span className="text-[12px] font-extrabold leading-4 text-slate-900">{row.term}</span>
+              <span className="text-[11px] font-normal leading-4 text-slate-500">{row.meaning}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="space-y-1 border-t px-3 py-2.5" style={{ background: tone.soft, borderColor: tone.chip }}>
+          <p className="text-[12px] leading-5">
+            <span className="text-[13px] font-black" style={{ color: tone.ink }}>
+              Q.{' '}
+            </span>
+            <span className="font-bold text-slate-800">{block.question}</span>
+          </p>
+          <p className="text-[11px] font-normal leading-4 text-slate-500">{block.example}</p>
+        </div>
+      </article>
+    );
+  }
+
+  if (block.type === 'compare') {
+    return (
+      <ul className="space-y-1.5">
+        {block.rows.map((row) => {
+          const [left, right] = row.pair.split(/\s*vs\s*/i);
+          const [diffLeft, diffRight] = row.diff.split(/\s*vs\s*/i);
+          return (
+            <li
+              key={row.pair}
+              className="grid grid-cols-1 overflow-hidden rounded-md border sm:grid-cols-[1fr_auto_1fr]"
+              style={{ borderColor: tone.chip }}
+            >
+              <div className="bg-white px-3 py-2.5">
+                <p className="text-[13px] font-extrabold leading-5 text-slate-900">{left?.trim() || row.pair}</p>
+                {diffLeft && <p className="mt-1 text-[11px] font-normal leading-4 text-slate-500">{diffLeft.trim()}</p>}
+              </div>
+              <div
+                className="flex items-center justify-center px-2 py-1 text-[11px] font-black uppercase tracking-wide"
+                style={{ background: tone.soft, color: tone.ink }}
+              >
+                vs
+              </div>
+              <div className="bg-white px-3 py-2.5">
+                <p className="text-[13px] font-extrabold leading-5 text-slate-900">{right?.trim() || ''}</p>
+                {(diffRight || (!right && row.diff)) && (
+                  <p className="mt-1 text-[11px] font-normal leading-4 text-slate-500">{(diffRight || row.diff).trim()}</p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
+
+  if (block.type === 'questions') {
+    return (
+      <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {block.items.map((item) => (
+          <li key={item.num} className="flex gap-2.5 rounded-md border bg-white px-2.5 py-2.5" style={{ borderColor: tone.chip }}>
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-[13px] font-black text-white"
+              style={{ background: tone.bar }}
+            >
+              {item.num}
+            </span>
+            <div className="min-w-0">
+              <p className="text-[14px] font-black leading-5 tracking-tight" style={{ color: tone.ink }}>
+                {item.title}
+              </p>
+              <p className="mt-1 text-[11px] font-normal leading-4 text-slate-500">{item.q}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  if (block.type === 'ol') {
+    return (
+      <ol className="space-y-2">
+        {block.items.map((item, step) => (
+          <li key={item} className="flex gap-2.5">
+            <span
+              className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-white"
+              style={{ background: tone.bar }}
+            >
+              {step + 1}
+            </span>
+            <span className="text-[13px] font-bold leading-5 text-slate-800">{item}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  return null;
+}
+
 function Blocks({ blocks }: { blocks: RoadBlock[] }) {
+  const sections = groupBlocks(blocks);
+
   return (
-    <div className="mt-3 space-y-4">
-      {blocks.map((block, index) => {
-        if (block.type === 'p') {
+    <div className="mt-3 space-y-3">
+      {sections.map((section, sectionKey) => {
+        if (!section.heading) {
           return (
-            <p key={index} className="text-[13px] leading-6 text-slate-700">
-              {block.text}
-            </p>
-          );
-        }
-        if (block.type === 'h') {
-          return (
-            <h4 key={index} className="border-b border-slate-200 pb-1 text-[14px] font-bold text-slate-900">
-              {block.text}
-            </h4>
-          );
-        }
-        if (block.type === 'flow') {
-          return (
-            <ol key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {block.items.map((item) => (
-                <li key={item.num} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                  <p className="text-[13px] font-bold text-cyan-800">
-                    {item.num} {item.title}
-                  </p>
-                  <p className="mt-0.5 text-[12px] font-semibold text-slate-800">{item.terms}</p>
-                  <p className="mt-0.5 text-[12px] leading-5 text-slate-600">{item.body}</p>
-                </li>
-              ))}
-            </ol>
-          );
-        }
-        if (block.type === 'area') {
-          return (
-            <article key={index} className="overflow-hidden rounded-lg border border-slate-200">
-              <div className="border-b border-slate-200 bg-slate-50 px-3 py-2">
-                <h5 className="text-[13px] font-bold text-slate-900">{block.title}</h5>
-                <p className="mt-0.5 text-[12px] leading-5 text-slate-600">{block.lead}</p>
+            <div key={`lead-${sectionKey}`} className="rounded-md border-l-4 border-cyan-500 bg-cyan-50/70 px-3 py-2.5">
+              <div className="space-y-1.5">
+                {section.items.map(({ block, key }) => (
+                  <BlockBody key={key} block={block} toneIndex={0} />
+                ))}
               </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-left text-[12px]">
-                  <thead className="bg-white text-slate-500">
-                    <tr>
-                      <th className="w-28 px-3 py-1.5 font-semibold">핵심 용어</th>
-                      <th className="px-3 py-1.5 font-semibold">쉽게 이해하기</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {block.rows.map((row) => (
-                      <tr key={row.term} className="border-t border-slate-100">
-                        <td className="px-3 py-1.5 font-bold text-slate-900">{row.term}</td>
-                        <td className="px-3 py-1.5 leading-5 text-slate-700">{row.meaning}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="space-y-1 border-t border-slate-200 bg-cyan-50/60 px-3 py-2 text-[12px] leading-5">
-                <p>
-                  <span className="font-bold text-cyan-900">핵심 질문: </span>
-                  <span className="text-slate-800">{block.question}</span>
-                </p>
-                <p className="text-slate-600">{block.example}</p>
-              </div>
-            </article>
-          );
-        }
-        if (block.type === 'compare') {
-          return (
-            <div key={index} className="overflow-x-auto rounded-lg border border-slate-200">
-              <table className="min-w-full text-left text-[12px]">
-                <thead className="bg-slate-50 text-slate-500">
-                  <tr>
-                    <th className="w-44 px-3 py-1.5 font-semibold">비교</th>
-                    <th className="px-3 py-1.5 font-semibold">구분</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {block.rows.map((row) => (
-                    <tr key={row.pair} className="border-t border-slate-100">
-                      <td className="px-3 py-1.5 font-bold text-slate-900">{row.pair}</td>
-                      <td className="px-3 py-1.5 leading-5 text-slate-700">{row.diff}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           );
         }
-        if (block.type === 'questions') {
-          return (
-            <ol key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {block.items.map((item) => (
-                <li key={item.num} className="rounded-lg border border-slate-200 px-3 py-2">
-                  <p className="text-[12px] font-bold text-slate-900">
-                    {item.num}. {item.title}
-                  </p>
-                  <p className="mt-0.5 text-[12px] leading-5 text-slate-600">{item.q}</p>
-                </li>
-              ))}
-            </ol>
-          );
-        }
+
+        const tone = sectionTone[section.toneIndex];
         return (
-          <ol key={index} className="list-decimal space-y-1 pl-5 text-[13px] leading-6 text-slate-700">
-            {block.items.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ol>
+          <section
+            key={`sec-${sectionKey}`}
+            className="overflow-hidden rounded-lg border"
+            style={{ borderColor: tone.chip, background: '#fff' }}
+          >
+            <header className="px-3 py-2.5" style={{ background: tone.soft, borderBottom: `1px solid ${tone.chip}` }}>
+              <h4 className="text-[16px] font-black tracking-tight" style={{ color: tone.ink }}>
+                {section.heading}
+              </h4>
+            </header>
+            <div className="space-y-2.5 px-2.5 py-3">
+              {section.items.map(({ block, key }) => (
+                <BlockBody key={key} block={block} toneIndex={section.toneIndex} />
+              ))}
+            </div>
+          </section>
         );
       })}
     </div>
@@ -156,10 +255,12 @@ function Sheet({ sheet }: { sheet: RoadSheet }) {
   const stageCols = 'sm:grid-cols-2 lg:grid-cols-3';
   const groupCols = 'sm:grid-cols-2 lg:grid-cols-3';
 
+  const isReadingOrder = Boolean(sheet.blocks?.length);
+
   return (
     <section className="rounded-lg border px-3 py-3 shadow-sm" style={{ background: '#ffffff', borderColor: '#e5e7eb', color: '#1e293b' }}>
-      <h3 className="text-[15px] font-bold leading-6">{sheet.title}</h3>
-      <p className="mt-1 text-[13px] leading-6 text-slate-600">{sheet.summary}</p>
+      <h3 className={`leading-6 ${isReadingOrder ? 'text-[17px] font-black text-slate-900' : 'text-[15px] font-bold'}`}>{sheet.title}</h3>
+      <p className={`mt-1 text-slate-500 ${isReadingOrder ? 'text-[12px] font-normal leading-5' : 'text-[13px] leading-6 text-slate-600'}`}>{sheet.summary}</p>
       {sheet.banner && (
         <p className="mt-3 rounded-md border px-3 py-1.5 text-center text-[13px] font-semibold leading-6" style={{ borderColor: '#cbd5e1', background: '#f8fafc' }}>
           {sheet.banner}
@@ -220,7 +321,7 @@ export function ChapterRoadmap({ slug }: { slug: string }) {
   if (!roadmap) return null;
 
   return (
-    <section id="roadmap">
+    <section id={`roadmap-${slug}`}>
       <p className="text-sm font-semibold text-cyan-700">로드맵</p>
       <h2 className="mt-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
         {roadmap.title}

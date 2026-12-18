@@ -2,9 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Folder } from 'lucide-react';
+import { studyToc } from '../study2/toc';
 import { study3Keywords } from './keywords';
 import { study3SkimPieceCount } from './skim-pieces';
-import { piecesVariant, study3Toc } from './toc';
+import { isRoadmapsSlug, piecesVariant, study3Toc } from './toc';
 
 export default function Study3IndexPage() {
   const router = useRouter();
@@ -35,12 +36,16 @@ export default function Study3IndexPage() {
               학습 목차
             </h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              목차를 누르면 로드맵이 열립니다. 13은 칸·조각 설명이 붙은 표입니다.
+              목차를 누르면 해당 화면이 열립니다. 로드맵은 전 과목 모음, 학습은 키워드 조각 모음입니다.
             </p>
           </div>
           <ul>
             {study3Toc.map((item) => {
-              const count = piecesVariant(item.slug) ? study3SkimPieceCount : study3Keywords[item.slug]?.length ?? 0;
+              const count = piecesVariant(item.slug)
+                ? study3SkimPieceCount
+                : isRoadmapsSlug(item.slug)
+                  ? studyToc.length
+                  : study3Keywords[item.slug]?.length ?? 0;
               return (
                 <li key={item.slug}>
                   <button

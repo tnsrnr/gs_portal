@@ -2,15 +2,15 @@
 
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { getStudy3TocItem, isSkimSlug } from './toc';
+import { getStudy3TocItem, isCollectionSlug } from './toc';
 
 export function Study3ChapterHeader({ slug, mode }: { slug: string; mode: 'keywords' | 'roadmap' }) {
   const router = useRouter();
   const item = getStudy3TocItem(slug);
-  const skim = isSkimSlug(slug);
+  const collection = isCollectionSlug(slug);
 
   return (
-    <div className={skim ? 'mb-3' : 'mb-6'}>
+    <div className={collection ? 'mb-3' : 'mb-6'}>
       <button
         type="button"
         onClick={() => router.push('/study3')}
@@ -25,11 +25,11 @@ export function Study3ChapterHeader({ slug, mode }: { slug: string; mode: 'keywo
         학습 목차
       </button>
       {item && (
-        <div className={`flex flex-wrap items-center gap-3 ${skim ? 'mt-2' : 'mt-4'}`}>
-          <h1 className={`font-bold ${skim ? 'text-xl' : 'text-2xl'}`} style={{ color: 'var(--text-primary)' }}>
+        <div className={`flex flex-wrap items-center gap-3 ${collection ? 'mt-2' : 'mt-4'}`}>
+          <h1 className={`font-bold ${collection ? 'text-xl' : 'text-2xl'}`} style={{ color: 'var(--text-primary)' }}>
             {item.label}
           </h1>
-          {!skim && (
+          {!collection && (
             <div className="flex rounded-full border p-1" style={{ borderColor: 'var(--border-color)' }}>
               <button
                 type="button"

@@ -21,7 +21,8 @@ export const studyToc: TocItem[] = [
 
 /** 학습 3 전용. 학습 2 목차에는 넣지 않는다. */
 export const study3OnlyToc: TocItem[] = [
-  { slug: "pieces", label: "13.조각으로", ready: true },
+  { slug: "roadmaps", label: "로드맵", ready: true },
+  { slug: "pieces", label: "학습", ready: true },
 ];
 
 export function getTocItem(slug: string) {
