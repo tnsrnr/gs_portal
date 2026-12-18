@@ -84,12 +84,36 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '프로젝트 vs 프로그램 vs 포트폴리오', diff: '단일 종료 일 vs 관련 묶음 vs 전략적 선택 집합' },
-          { pair: 'WBS vs 일정계획', diff: '무엇을 만들지 vs 언제 할지' },
-          { pair: 'CPM vs CCM', diff: '논리 경로 중심 vs 자원 제약 체인' },
-          { pair: 'EVM vs 단순 진척률', diff: '가치·원가 지표 vs 작업량만 보는 진도' },
-          { pair: '크래싱 vs 패스트트래킹', diff: '자원 추가 단축 vs 병렬로 겹쳐 단축' },
-          { pair: '형상관리 vs 버전관리', diff: '산출물 통제 체계 vs 이력·브랜치 도구' },
+          {
+            pair: '프로젝트 vs 프로그램 vs 포트폴리오',
+            diff: '단일 종료 일 vs 관련 묶음 vs 전략적 선택 집합',
+            note: '범위 계층. 한 일→관련 묶음→전략 선택 집합',
+          },
+          {
+            pair: 'WBS vs 일정계획',
+            diff: '무엇을 만들지 vs 언제 할지',
+            note: '무엇을↔언제. WBS 먼저, 일정은 그다음',
+          },
+          {
+            pair: 'CPM vs CCM',
+            diff: '논리 경로 중심 vs 자원 제약 체인',
+            note: '둘 다 주공정. CPM=논리, CCM=자원·버퍼',
+          },
+          {
+            pair: 'EVM vs 단순 진척률',
+            diff: '가치·원가 지표 vs 작업량만 보는 진도',
+            note: 'EVM은 가치·원가까지, 진척률은 양만',
+          },
+          {
+            pair: '크래싱 vs 패스트트래킹',
+            diff: '자원 추가 단축 vs 병렬로 겹쳐 단축',
+            note: '단축 수단. 돈 투입↔작업 겹치기',
+          },
+          {
+            pair: '형상관리 vs 버전관리',
+            diff: '산출물 통제 체계 vs 이력·브랜치 도구',
+            note: '형상=통제 체계, 버전=이력 도구(Git 등)',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -229,12 +253,36 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '공정 모델 vs 개발방법론', diff: '단계 순서 틀 vs 분석·설계 기법·관점' },
-          { pair: '폭포수 vs 애자일', diff: '선행 확정·순차 vs 짧은 주기·변경 수용' },
-          { pair: 'MSA vs 모놀리식', diff: '독립 배포 서비스 vs 단일 배포 덩어리' },
-          { pair: 'CI vs CD', diff: '자주 통합·검증 vs 자주 배포·릴리즈' },
-          { pair: '블랙박스 vs 화이트박스', diff: '명세 기준 vs 구조 기준' },
-          { pair: 'QA vs QC', diff: '프로세스·예방 vs 산출물·검출' },
+          {
+            pair: '공정 모델 vs 개발방법론',
+            diff: '단계 순서 틀 vs 분석·설계 기법·관점',
+            note: '둘 다 개발 뼈대. 모델은 일정·단계, 방법론은 사고·기법',
+          },
+          {
+            pair: '폭포수 vs 애자일',
+            diff: '선행 확정·순차 vs 짧은 주기·변경 수용',
+            note: '요구 확정도에 따라 선택. 확정↑→폭포수, 변경↑→애자일',
+          },
+          {
+            pair: 'MSA vs 모놀리식',
+            diff: '독립 배포 서비스 vs 단일 배포 덩어리',
+            note: '배포 단위 차이. 독립성↑→MSA, 단순·일체↑→모놀리식',
+          },
+          {
+            pair: 'CI vs CD',
+            diff: '자주 통합·검증 vs 자주 배포·릴리즈',
+            note: '연속 흐름. CI는 합치기, CD는 내보내기',
+          },
+          {
+            pair: '블랙박스 vs 화이트박스',
+            diff: '명세 기준 vs 구조 기준',
+            note: '무엇을 보느냐. 입출력↔내부 경로',
+          },
+          {
+            pair: 'QA vs QC',
+            diff: '프로세스·예방 vs 산출물·검출',
+            note: '시점 차이. QA는 만들기 전·중, QC는 만든 뒤',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -327,11 +375,31 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: 'UX vs UI', diff: '경험·여정 vs 화면·시각 요소' },
-          { pair: 'REST vs SOAP', diff: '자원·HTTP 중심 vs 메시지·규약 중심' },
-          { pair: 'VM vs 컨테이너', diff: 'OS까지 가상화 vs 프로세스 단위 격리' },
-          { pair: 'IaaS vs PaaS vs SaaS', diff: '인프라 vs 개발 기반 vs 완성 앱' },
-          { pair: '퍼블릭 vs 프라이빗 클라우드', diff: '공유 인프라 vs 전용 인프라' },
+          {
+            pair: 'UX vs UI',
+            diff: '경험·여정 vs 화면·시각 요소',
+            note: 'UX는 쓰임·여정, UI는 보이는 화면',
+          },
+          {
+            pair: 'REST vs SOAP',
+            diff: '자원·HTTP 중심 vs 메시지·규약 중심',
+            note: '둘 다 API 방식. REST=가벼움, SOAP=규약·계약',
+          },
+          {
+            pair: 'VM vs 컨테이너',
+            diff: 'OS까지 가상화 vs 프로세스 단위 격리',
+            note: '격리 단위. VM=기계, 컨테이너=프로세스',
+          },
+          {
+            pair: 'IaaS vs PaaS vs SaaS',
+            diff: '인프라 vs 개발 기반 vs 완성 앱',
+            note: '빌려 쓰는 층. 인프라→플랫폼→앱',
+          },
+          {
+            pair: '퍼블릭 vs 프라이빗 클라우드',
+            diff: '공유 인프라 vs 전용 인프라',
+            note: '공유성·통제. 공용↔전용',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -422,11 +490,31 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: 'OSI vs TCP/IP', diff: '참조 모델 vs 실무 스택' },
-          { pair: 'TCP vs UDP', diff: '신뢰·연결 vs 단순·비연결' },
-          { pair: '흐름제어 vs 혼잡제어', diff: '수신자 속도 vs 네트워크 혼잡' },
-          { pair: '라우팅 vs 스위칭', diff: 'L3 경로 vs L2 전달' },
-          { pair: 'SDN vs 전통 망', diff: '제어 평면 분리 vs 장비별 분산 제어' },
+          {
+            pair: 'OSI vs TCP/IP',
+            diff: '참조 모델 vs 실무 스택',
+            note: '둘 다 계층. OSI=이론 7층, TCP/IP=실무 4층',
+          },
+          {
+            pair: 'TCP vs UDP',
+            diff: '신뢰·연결 vs 단순·비연결',
+            note: '신뢰성↔속도. 정확하면 TCP, 빠르면 UDP',
+          },
+          {
+            pair: '흐름제어 vs 혼잡제어',
+            diff: '수신자 속도 vs 네트워크 혼잡',
+            note: '막는 대상. 상대 버퍼↔망 혼잡',
+          },
+          {
+            pair: '라우팅 vs 스위칭',
+            diff: 'L3 경로 vs L2 전달',
+            note: '층 차이. IP 경로↔MAC 전달',
+          },
+          {
+            pair: 'SDN vs 전통 망',
+            diff: '제어 평면 분리 vs 장비별 분산 제어',
+            note: '제어 위치. 중앙 컨트롤러↔장비마다',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -517,11 +605,31 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '대칭키 vs 공개키', diff: '속도·키 공유 vs 키 배포·전자서명' },
-          { pair: '인증 vs 인가', diff: '누구인가 vs 무엇을 해도 되는가' },
-          { pair: 'IDS vs IPS', diff: '탐지 vs 탐지+차단' },
-          { pair: '방화벽 vs WAF', diff: '네트워크/포트 vs 웹 애플리케이션' },
-          { pair: 'BCP vs 보안사고대응', diff: '업무 지속 vs 침해 대응·복구' },
+          {
+            pair: '대칭키 vs 공개키',
+            diff: '속도·키 공유 vs 키 배포·전자서명',
+            note: '용도 보완. 빠르면 대칭, 배포·서명은 공개키',
+          },
+          {
+            pair: '인증 vs 인가',
+            diff: '누구인가 vs 무엇을 해도 되는가',
+            note: '순서. 먼저 신원(인증), 다음 권한(인가)',
+          },
+          {
+            pair: 'IDS vs IPS',
+            diff: '탐지 vs 탐지+차단',
+            note: '대응 깊이. IDS=알림, IPS=차단까지',
+          },
+          {
+            pair: '방화벽 vs WAF',
+            diff: '네트워크/포트 vs 웹 애플리케이션',
+            note: '보는 층. 망·포트↔웹 요청 내용',
+          },
+          {
+            pair: 'BCP vs 보안사고대응',
+            diff: '업무 지속 vs 침해 대응·복구',
+            note: '초점. 업무 이어가기↔침해 수습',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -612,11 +720,31 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: 'OLTP vs OLAP', diff: '거래 처리 vs 분석 집계' },
-          { pair: '정규화 vs 반정규화', diff: '이상 방지 vs 조회 성능' },
-          { pair: 'SQL vs NoSQL', diff: '관계·스키마 vs 유연·분산 특화' },
-          { pair: '배치 vs 스트림', diff: '모아 처리 vs 흘러 처리' },
-          { pair: '데이터 레이크 vs DW', diff: '원천 다양 저장 vs 정제 분석 저장' },
+          {
+            pair: 'OLTP vs OLAP',
+            diff: '거래 처리 vs 분석 집계',
+            note: '목적 차이. 실시간 거래↔다차원 분석',
+          },
+          {
+            pair: '정규화 vs 반정규화',
+            diff: '이상 방지 vs 조회 성능',
+            note: '트레이드오프. 정합↑↔조회 속도↑',
+          },
+          {
+            pair: 'SQL vs NoSQL',
+            diff: '관계·스키마 vs 유연·분산 특화',
+            note: '스키마·확장. 관계형↔유연·분산',
+          },
+          {
+            pair: '배치 vs 스트림',
+            diff: '모아 처리 vs 흘러 처리',
+            note: '처리 타이밍. 모아서↔흘러오며',
+          },
+          {
+            pair: '데이터 레이크 vs DW',
+            diff: '원천 다양 저장 vs 정제 분석 저장',
+            note: '정제 정도. 원천 쌓기↔분석용 정제',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -707,11 +835,31 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '지도 vs 비지도 vs 강화', diff: '라벨 vs 구조 탐색 vs 보상 최대화' },
-          { pair: '정밀도 vs 재현율', diff: '예측 양성 신뢰 vs 실제 양성 포착' },
-          { pair: '과소적합 vs 과적합', diff: '너무 단순 vs 너무 암기' },
-          { pair: 'RAG vs 파인튜닝', diff: '검색 보강 vs 가중치 추가 학습' },
-          { pair: 'CNN vs Transformer', diff: '국소 패턴 vs 전역 주의집중' },
+          {
+            pair: '지도 vs 비지도 vs 강화',
+            diff: '라벨 vs 구조 탐색 vs 보상 최대화',
+            note: '학습 신호. 정답↔패턴↔보상',
+          },
+          {
+            pair: '정밀도 vs 재현율',
+            diff: '예측 양성 신뢰 vs 실제 양성 포착',
+            note: '오류 방향. 거짓양성↓↔놓침↓',
+          },
+          {
+            pair: '과소적합 vs 과적합',
+            diff: '너무 단순 vs 너무 암기',
+            note: '복잡도. 못 배움↔외움(일반화 실패)',
+          },
+          {
+            pair: 'RAG vs 파인튜닝',
+            diff: '검색 보강 vs 가중치 추가 학습',
+            note: '지식 넣는 법. 검색 붙이기↔모델 재학습',
+          },
+          {
+            pair: 'CNN vs Transformer',
+            diff: '국소 패턴 vs 전역 주의집중',
+            note: '시야. 국소 필터↔전역 attention',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -788,10 +936,26 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '무어 vs 암달', diff: '집적 증가 경향 vs 병렬 가속 한계' },
-          { pair: 'SRAM vs DRAM', diff: '빠름·비쌈 vs 밀도·주기적 재생' },
-          { pair: 'HDD vs SSD', diff: '기계식·용량 vs 플래시·지연' },
-          { pair: 'NAS vs SAN', diff: '파일 단위 공유 vs 블록 단위 저장망' },
+          {
+            pair: '무어 vs 암달',
+            diff: '집적 증가 경향 vs 병렬 가속 한계',
+            note: '무어=집적 경향, 암달=병렬로도 남는 직렬 한계',
+          },
+          {
+            pair: 'SRAM vs DRAM',
+            diff: '빠름·비쌈 vs 밀도·주기적 재생',
+            note: '캐시용↔주기억용. 속도↔밀도',
+          },
+          {
+            pair: 'HDD vs SSD',
+            diff: '기계식·용량 vs 플래시·지연',
+            note: '저장 매체. 용량·단가↔지연·충격',
+          },
+          {
+            pair: 'NAS vs SAN',
+            diff: '파일 단위 공유 vs 블록 단위 저장망',
+            note: '접근 단위. 파일 공유↔블록 저장망',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -868,10 +1032,26 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '분할정복 vs DP', diff: '독립 부분문제 vs 겹치는 부분문제 저장' },
-          { pair: '그리디 vs DP', diff: '국소 선택 vs 전체 최적 보장 검토' },
-          { pair: 'DFS vs BFS', diff: '깊이·재귀/스택 vs 최단(무가중) 너비' },
-          { pair: '프림 vs 크루스칼', diff: '정점 확장 MST vs 간선 정렬 MST' },
+          {
+            pair: '분할정복 vs DP',
+            diff: '독립 부분문제 vs 겹치는 부분문제 저장',
+            note: '부분문제. 독립→분할정복, 겹침→DP 저장',
+          },
+          {
+            pair: '그리디 vs DP',
+            diff: '국소 선택 vs 전체 최적 보장 검토',
+            note: '선택 방식. 당장 최선↔전체 최적 검토',
+          },
+          {
+            pair: 'DFS vs BFS',
+            diff: '깊이·재귀/스택 vs 최단(무가중) 너비',
+            note: '탐색 방향. 깊이↔너비(무가중 최단)',
+          },
+          {
+            pair: '프림 vs 크루스칼',
+            diff: '정점 확장 MST vs 간선 정렬 MST',
+            note: '둘 다 MST. 정점 키우기↔싼 간선 고르기',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -948,11 +1128,31 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '프로세스 vs 스레드', diff: '자원 소유 단위 vs 실행 흐름 단위' },
-          { pair: '선점 vs 비선점', diff: '강제 전환 가능 vs 자발적 양보' },
-          { pair: '세마포어 vs 모니터', diff: '저수준 동기화 vs 언어·구조적 동기화' },
-          { pair: '페이징 vs 세그먼테이션', diff: '고정 크기 vs 논리 단위 가변' },
-          { pair: 'SCAN vs LOOK', diff: '끝까지 vs 마지막 요청까지만' },
+          {
+            pair: '프로세스 vs 스레드',
+            diff: '자원 소유 단위 vs 실행 흐름 단위',
+            note: '단위 차이. 자원 묶음↔실행 흐름',
+          },
+          {
+            pair: '선점 vs 비선점',
+            diff: '강제 전환 가능 vs 자발적 양보',
+            note: 'CPU 뺏기. 강제↔끝날 때까지',
+          },
+          {
+            pair: '세마포어 vs 모니터',
+            diff: '저수준 동기화 vs 언어·구조적 동기화',
+            note: '추상화. 직접 카운트↔언어가 묶어 줌',
+          },
+          {
+            pair: '페이징 vs 세그먼테이션',
+            diff: '고정 크기 vs 논리 단위 가변',
+            note: '분할 방식. 고정 페이지↔논리 세그먼트',
+          },
+          {
+            pair: 'SCAN vs LOOK',
+            diff: '끝까지 vs 마지막 요청까지만',
+            note: '디스크 헤드. 끝 벽↔마지막 요청',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },
@@ -1028,11 +1228,31 @@ export const readingOrderSheets: Record<string, RoadSheet> = {
       {
         type: 'compare',
         rows: [
-          { pair: '배열 vs 연결리스트', diff: '임의 접근 vs 유연 삽입' },
-          { pair: '스택 vs 큐', diff: 'LIFO vs FIFO' },
-          { pair: 'BST vs AVL', diff: '평균 탐색 vs 균형 보장' },
-          { pair: 'B-트리 vs 이진트리', diff: '디스크·다중키 vs 메모리·이진' },
-          { pair: '중위 vs 후위 순회', diff: 'BST 정렬 출력 vs 연산·삭제 순서' },
+          {
+            pair: '배열 vs 연결리스트',
+            diff: '임의 접근 vs 유연 삽입',
+            note: '접근↔삽입. 인덱스로 바로↔중간에 끼우기 쉬움',
+          },
+          {
+            pair: '스택 vs 큐',
+            diff: 'LIFO vs FIFO',
+            note: '입출 규칙. 나중에 넣은 것 먼저↔먼저 넣은 것 먼저',
+          },
+          {
+            pair: 'BST vs AVL',
+            diff: '평균 탐색 vs 균형 보장',
+            note: '둘 다 탐색 트리. AVL은 높이 균형까지',
+          },
+          {
+            pair: 'B-트리 vs 이진트리',
+            diff: '디스크·다중키 vs 메모리·이진',
+            note: '저장 환경. 디스크 다중키↔메모리 이진',
+          },
+          {
+            pair: '중위 vs 후위 순회',
+            diff: 'BST 정렬 출력 vs 연산·삭제 순서',
+            note: '방문 순서. 정렬 출력↔자식 먼저(삭제·식)',
+          },
         ],
       },
       { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },

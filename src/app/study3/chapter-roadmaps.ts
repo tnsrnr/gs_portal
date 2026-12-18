@@ -27,7 +27,7 @@ export type RoadBlock =
       question: string;
       example: string;
     }
-  | { type: 'compare'; rows: { pair: string; diff: string }[] }
+  | { type: 'compare'; rows: { pair: string; diff: string; note?: string }[] }
   | { type: 'questions'; items: { num: string; title: string; q: string }[] }
   | { type: 'ol'; items: string[] };
 
@@ -274,18 +274,66 @@ const chapterRoadmapsBase: Record<string, ChapterRoadmapData> = {
           {
             type: 'compare',
             rows: [
-              { pair: 'SWOT vs 5 Forces', diff: '내부·외부 종합 분석 vs 산업 경쟁 분석' },
-              { pair: 'BCG vs STP', diff: '사업 포트폴리오 분석 vs 시장 세분화·목표·포지셔닝' },
-              { pair: 'KPI vs BSC vs OKR', diff: '성과지표 vs 균형성과관리 vs 목표·핵심결과' },
-              { pair: 'ISP vs EA', diff: '정보화 추진 계획 vs IT 구조 설계' },
-              { pair: 'BPR vs BPM vs RPA', diff: '업무 재설계 vs 업무 관리·개선 vs 자동화' },
-              { pair: 'ERP vs SCM vs CRM', diff: '전사 자원 vs 공급망 vs 고객 관계' },
-              { pair: 'EAI vs ESB', diff: '시스템 연계 방식 vs 연계 통합 인프라' },
-              { pair: 'BCP vs DR', diff: '업무 연속성 계획 vs IT 재해복구' },
-              { pair: 'RTO vs RPO', diff: '복구 시간 목표 vs 데이터 복구 시점' },
-              { pair: 'RFI vs RFP', diff: '정보 요청 vs 제안 요청' },
-              { pair: 'FP vs LOC', diff: '기능 규모 측정 vs 코드 규모 측정' },
-              { pair: 'DX vs CX', diff: '디지털 기반 기업 혁신 vs 고객 경험' },
+              {
+                pair: 'SWOT vs 5 Forces',
+                diff: '내부·외부 종합 분석 vs 산업 경쟁 분석',
+                note: '둘 다 환경 분석. SWOT는 자사 중심, 5Forces는 산업 구조',
+              },
+              {
+                pair: 'BCG vs STP',
+                diff: '사업 포트폴리오 분석 vs 시장 세분화·목표·포지셔닝',
+                note: 'BCG는 무엇을 키울지, STP는 누구에게 어떻게 팔지',
+              },
+              {
+                pair: 'KPI vs BSC vs OKR',
+                diff: '성과지표 vs 균형성과관리 vs 목표·핵심결과',
+                note: '측정 틀 차이. KPI=지표, BSC=균형 관점, OKR=목표·결과',
+              },
+              {
+                pair: 'ISP vs EA',
+                diff: '정보화 추진 계획 vs IT 구조 설계',
+                note: 'ISP는 과제·로드맵, EA는 업무·데이터·기술 구조',
+              },
+              {
+                pair: 'BPR vs BPM vs RPA',
+                diff: '업무 재설계 vs 업무 관리·개선 vs 자동화',
+                note: '깊이 차이. 재설계→관리·개선→로봇 자동화',
+              },
+              {
+                pair: 'ERP vs SCM vs CRM',
+                diff: '전사 자원 vs 공급망 vs 고객 관계',
+                note: '대상 차이. 안(자원)·옆(공급)·앞(고객)',
+              },
+              {
+                pair: 'EAI vs ESB',
+                diff: '시스템 연계 방식 vs 연계 통합 인프라',
+                note: 'EAI는 연결 방식, ESB는 그 연결을 태우는 버스',
+              },
+              {
+                pair: 'BCP vs DR',
+                diff: '업무 연속성 계획 vs IT 재해복구',
+                note: 'BCP는 업무 지속, DR은 IT·데이터 복구',
+              },
+              {
+                pair: 'RTO vs RPO',
+                diff: '복구 시간 목표 vs 데이터 복구 시점',
+                note: 'RTO=언제까지 살릴지, RPO=얼마나 잃어도 되는지',
+              },
+              {
+                pair: 'RFI vs RFP',
+                diff: '정보 요청 vs 제안 요청',
+                note: '단계 차이. 먼저 묻고(RFI), 다음 제안 받음(RFP)',
+              },
+              {
+                pair: 'FP vs LOC',
+                diff: '기능 규모 측정 vs 코드 규모 측정',
+                note: '규모 잣대. FP=사용자 기능, LOC=코드 줄',
+              },
+              {
+                pair: 'DX vs CX',
+                diff: '디지털 기반 기업 혁신 vs 고객 경험',
+                note: 'DX는 조직·사업 전환, CX는 고객 체감',
+              },
             ],
           },
           { type: 'h', text: '4. 최종적으로 머릿속에 넣어야 할 구조' },

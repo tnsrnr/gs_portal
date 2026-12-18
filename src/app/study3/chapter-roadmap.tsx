@@ -134,29 +134,44 @@ function BlockBody({ block, toneIndex }: { block: RoadBlock; toneIndex: number }
     return (
       <ul className="space-y-1.5">
         {block.rows.map((row) => {
-          const [left, right] = row.pair.split(/\s*vs\s*/i);
-          const [diffLeft, diffRight] = row.diff.split(/\s*vs\s*/i);
+          const terms = row.pair
+            .split(/\s*vs\s*/i)
+            .map((part) => part.trim())
+            .filter(Boolean);
+          const hints = row.diff
+            .split(/\s*vs\s*/i)
+            .map((part) => part.trim())
+            .filter(Boolean);
+          const note = row.note?.trim() || (hints.length > 1 ? hints.join(' ↔ ') : row.diff.trim());
           return (
             <li
               key={row.pair}
-              className="grid grid-cols-1 overflow-hidden rounded-md border sm:grid-cols-[1fr_auto_1fr]"
+              className="flex flex-col overflow-hidden rounded-md border sm:flex-row sm:items-stretch"
               style={{ borderColor: tone.chip }}
             >
-              <div className="bg-white px-3 py-2.5">
-                <p className="text-[13px] font-extrabold leading-5 text-slate-900">{left?.trim() || row.pair}</p>
-                {diffLeft && <p className="mt-1 text-[11px] font-normal leading-4 text-slate-500">{diffLeft.trim()}</p>}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 bg-white px-2.5 py-2 sm:max-w-[55%] sm:shrink-0">
+                {terms.map((term, index) => (
+                  <span key={`${term}-${index}`} className="inline-flex items-center gap-1.5">
+                    {index > 0 && (
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide"
+                        style={{ background: tone.soft, color: tone.ink }}
+                      >
+                        vs
+                      </span>
+                    )}
+                    <span className="text-[13px] font-extrabold leading-5 text-slate-900">{term}</span>
+                  </span>
+                ))}
               </div>
               <div
-                className="flex items-center justify-center px-2 py-1 text-[11px] font-black uppercase tracking-wide"
-                style={{ background: tone.soft, color: tone.ink }}
+                className="flex min-w-0 flex-1 items-center gap-1.5 border-t px-2.5 py-2 sm:border-l sm:border-t-0"
+                style={{ background: tone.soft, borderColor: tone.chip }}
               >
-                vs
-              </div>
-              <div className="bg-white px-3 py-2.5">
-                <p className="text-[13px] font-extrabold leading-5 text-slate-900">{right?.trim() || ''}</p>
-                {(diffRight || (!right && row.diff)) && (
-                  <p className="mt-1 text-[11px] font-normal leading-4 text-slate-500">{(diffRight || row.diff).trim()}</p>
-                )}
+                <span className="shrink-0 text-[10px] font-black" style={{ color: tone.ink }}>
+                  포인트
+                </span>
+                <p className="min-w-0 text-[11px] font-semibold leading-4 text-slate-700">{note}</p>
               </div>
             </li>
           );
