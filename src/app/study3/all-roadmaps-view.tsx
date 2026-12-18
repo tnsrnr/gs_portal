@@ -14,7 +14,7 @@ export function AllRoadmapsView() {
         1~12 대분류 로드맵을 한곳에서 이어서 봅니다. 위 바로가기로 원하는 과목으로 이동합니다.
       </p>
 
-      <nav className="sticky top-0 z-10 mt-3 -mx-1 overflow-x-auto bg-[var(--bg-primary)]/95 px-1 py-2 backdrop-blur">
+      <nav className="mt-3 -mx-1 overflow-x-auto px-1 py-2">
         <ul className="flex w-max gap-1.5">
           {studyToc.map((item) => (
             <li key={item.slug}>
