@@ -1,4 +1,4 @@
-import type { RoadBox, RoadSheet, Tone } from './chapter-roadmaps';
+import type { RoadBlock, RoadBox, RoadSheet, Tone } from './chapter-roadmaps';
 import { chapterRoadmaps } from './chapter-roadmaps';
 import { roadmapMeanings } from './roadmap-meanings';
 
@@ -33,6 +33,122 @@ function Box({ box }: { box: RoadBox }) {
         ))}
       </ul>
     </article>
+  );
+}
+
+function Blocks({ blocks }: { blocks: RoadBlock[] }) {
+  return (
+    <div className="mt-3 space-y-4">
+      {blocks.map((block, index) => {
+        if (block.type === 'p') {
+          return (
+            <p key={index} className="text-[13px] leading-6 text-slate-700">
+              {block.text}
+            </p>
+          );
+        }
+        if (block.type === 'h') {
+          return (
+            <h4 key={index} className="border-b border-slate-200 pb-1 text-[14px] font-bold text-slate-900">
+              {block.text}
+            </h4>
+          );
+        }
+        if (block.type === 'flow') {
+          return (
+            <ol key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {block.items.map((item) => (
+                <li key={item.num} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <p className="text-[13px] font-bold text-cyan-800">
+                    {item.num} {item.title}
+                  </p>
+                  <p className="mt-0.5 text-[12px] font-semibold text-slate-800">{item.terms}</p>
+                  <p className="mt-0.5 text-[12px] leading-5 text-slate-600">{item.body}</p>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+        if (block.type === 'area') {
+          return (
+            <article key={index} className="overflow-hidden rounded-lg border border-slate-200">
+              <div className="border-b border-slate-200 bg-slate-50 px-3 py-2">
+                <h5 className="text-[13px] font-bold text-slate-900">{block.title}</h5>
+                <p className="mt-0.5 text-[12px] leading-5 text-slate-600">{block.lead}</p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-[12px]">
+                  <thead className="bg-white text-slate-500">
+                    <tr>
+                      <th className="w-28 px-3 py-1.5 font-semibold">핵심 용어</th>
+                      <th className="px-3 py-1.5 font-semibold">쉽게 이해하기</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row) => (
+                      <tr key={row.term} className="border-t border-slate-100">
+                        <td className="px-3 py-1.5 font-bold text-slate-900">{row.term}</td>
+                        <td className="px-3 py-1.5 leading-5 text-slate-700">{row.meaning}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="space-y-1 border-t border-slate-200 bg-cyan-50/60 px-3 py-2 text-[12px] leading-5">
+                <p>
+                  <span className="font-bold text-cyan-900">핵심 질문: </span>
+                  <span className="text-slate-800">{block.question}</span>
+                </p>
+                <p className="text-slate-600">{block.example}</p>
+              </div>
+            </article>
+          );
+        }
+        if (block.type === 'compare') {
+          return (
+            <div key={index} className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="min-w-full text-left text-[12px]">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th className="w-44 px-3 py-1.5 font-semibold">비교</th>
+                    <th className="px-3 py-1.5 font-semibold">구분</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {block.rows.map((row) => (
+                    <tr key={row.pair} className="border-t border-slate-100">
+                      <td className="px-3 py-1.5 font-bold text-slate-900">{row.pair}</td>
+                      <td className="px-3 py-1.5 leading-5 text-slate-700">{row.diff}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+        if (block.type === 'questions') {
+          return (
+            <ol key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {block.items.map((item) => (
+                <li key={item.num} className="rounded-lg border border-slate-200 px-3 py-2">
+                  <p className="text-[12px] font-bold text-slate-900">
+                    {item.num}. {item.title}
+                  </p>
+                  <p className="mt-0.5 text-[12px] leading-5 text-slate-600">{item.q}</p>
+                </li>
+              ))}
+            </ol>
+          );
+        }
+        return (
+          <ol key={index} className="list-decimal space-y-1 pl-5 text-[13px] leading-6 text-slate-700">
+            {block.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+        );
+      })}
+    </div>
   );
 }
 
@@ -93,6 +209,7 @@ function Sheet({ sheet }: { sheet: RoadSheet }) {
           ))}
         </div>
       )}
+      {sheet.blocks && <Blocks blocks={sheet.blocks} />}
       {sheet.footer && <p className="mt-3 text-[12px] leading-5 text-slate-500">{sheet.footer}</p>}
     </section>
   );
