@@ -2,6 +2,7 @@ export type Tone = 'amber' | 'blue' | 'green' | 'slate' | 'rose';
 
 export type RoadBox = {
   title: string;
+  lead?: string;
   tone: Tone;
   items: string[];
 };

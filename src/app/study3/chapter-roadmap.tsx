@@ -24,8 +24,12 @@ function Box({ box }: { box: RoadBox }) {
   const tone = toneStyle[box.tone];
   return (
     <article className="overflow-hidden rounded-lg border bg-white" style={{ borderColor: tone.borderColor }}>
-      <h4 className="px-2.5 py-1.5 text-[13px] font-bold leading-5" style={{ background: tone.background, color: tone.color }}>
-        {box.title}
+      <h4
+        className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-2.5 py-1.5 leading-5"
+        style={{ background: tone.background, color: tone.color }}
+      >
+        <span className="text-[13px] font-bold">{box.title}</span>
+        {box.lead && <span className="text-[11px] font-normal opacity-80">{box.lead}</span>}
       </h4>
       <ul className="space-y-1 px-2.5 py-2">
         {box.items.map((item) => (
