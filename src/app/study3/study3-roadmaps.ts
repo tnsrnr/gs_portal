@@ -3,7 +3,7 @@ import type { ChapterRoadmapData } from './chapter-roadmaps';
 /** 학습 3 로드맵: 한 장 구성, 키워드마다 짧은 설명. */
 export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   strategy: {
-    title: '경영전략 로드맵',
+    title: '경영전략',
     lead: '방향을 정하고, IT로 실행·운영하며, 새 사업과 고객 가치로 잇는다.',
     sheets: [
       {
@@ -23,7 +23,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   project: {
-    title: '프로젝트관리 로드맵',
+    title: '프로젝트관리',
     lead: '착수에서 종료까지, 범위·일정·원가와 사람·위험을 한 흐름으로 본다.',
     sheets: [
       {
@@ -40,7 +40,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   software: {
-    title: '소프트웨어 공학 로드맵',
+    title: '소프트웨어',
     lead: '만드는 순서를 고르고, 요구·설계·구현·테스트·품질로 이어 간다.',
     sheets: [
       {
@@ -58,7 +58,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   'digital-service': {
-    title: '디지털서비스 로드맵',
+    title: '디지털서비스',
     lead: '화면과 API에서 클라우드를 거쳐, 산업 현장과 신뢰 장부까지 붙는다.',
     sheets: [
       {
@@ -75,7 +75,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   'digital-network': {
-    title: '디지털네트워크 로드맵',
+    title: '디지털네트워크',
     lead: '층을 나누고 주소를 잡은 뒤, 무선·사물·소프트웨어 정의 망으로 넓힌다.',
     sheets: [
       {
@@ -94,7 +94,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   'digital-security': {
-    title: '디지털시큐리티 로드맵',
+    title: '디지털시큐리티',
     lead: '암호와 신원으로 확인하고, 경계를 나눈 뒤, 탐지하고 체계로 남긴다.',
     sheets: [
       {
@@ -112,7 +112,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   'data-analysis': {
-    title: '데이터분석 로드맵',
+    title: '데이터분석',
     lead: '모델을 세우고, 거래를 지키고, 커지면 나누며, 모아 본 뒤 맡긴다.',
     sheets: [
       {
@@ -131,7 +131,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   ai: {
-    title: '인공지능 로드맵',
+    title: '인공지능',
     lead: '배우고, 모델을 고르고, 맞춘 뒤 점수를 보고 서비스로 올린다.',
     sheets: [
       {
@@ -148,7 +148,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   'ca-system': {
-    title: 'CA·시스템 로드맵',
+    title: 'CA·시스템',
     lead: '명령이 실행되고, 가까운 메모리에 두고, 저장과 병렬로 버틴다.',
     sheets: [
       {
@@ -167,7 +167,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   algorithm: {
-    title: '알고리즘 로드맵',
+    title: '알고리즘',
     lead: '비용을 보고, 줄을 세우고, 그래프에서 길과 그물을 가른다.',
     sheets: [
       {
@@ -184,7 +184,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   os: {
-    title: '운영체제 로드맵',
+    title: '운영체제',
     lead: '누가 CPU를 쓰고, 잠금을 지키며, 메모리와 디스크를 나눈다.',
     sheets: [
       {
@@ -201,7 +201,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
     ],
   },
   'data-structure': {
-    title: '자료구조 로드맵',
+    title: '자료구조',
     lead: '한 줄로 담을지, 나무로 찾을지, 범위로 자를지 고른다.',
     sheets: [
       {

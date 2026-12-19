@@ -31,7 +31,7 @@ export type RoadBlock =
 
 export type RoadSheet = {
   title: string;
-  summary: string;
+  summary?: string;
   banner?: string;
   stages?: RoadStage[];
   groups?: RoadBox[];

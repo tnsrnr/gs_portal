@@ -269,13 +269,16 @@ function Blocks({ blocks }: { blocks: RoadBlock[] }) {
 function Sheet({ sheet }: { sheet: RoadSheet }) {
   const stageCols = 'sm:grid-cols-2 lg:grid-cols-3';
   const groupCols = 'sm:grid-cols-2 lg:grid-cols-3';
-
-  const isReadingOrder = Boolean(sheet.blocks?.length);
+  const cardsOnly = Boolean(sheet.groups?.length) && !sheet.stages && !sheet.blocks;
 
   return (
     <section className="rounded-lg border px-3 py-3 shadow-sm" style={{ background: '#ffffff', borderColor: '#e5e7eb', color: '#1e293b' }}>
-      <h3 className={`leading-6 ${isReadingOrder ? 'text-[17px] font-black text-slate-900' : 'text-[15px] font-bold'}`}>{sheet.title}</h3>
-      <p className={`mt-1 text-slate-500 ${isReadingOrder ? 'text-[12px] font-normal leading-5' : 'text-[13px] leading-6 text-slate-600'}`}>{sheet.summary}</p>
+      {!cardsOnly && (
+        <>
+          <h3 className="text-[15px] font-bold leading-6">{sheet.title}</h3>
+          <p className="mt-1 text-[13px] leading-6 text-slate-600">{sheet.summary}</p>
+        </>
+      )}
       {sheet.banner && (
         <p className="mt-3 rounded-md border px-3 py-1.5 text-center text-[13px] font-semibold leading-6" style={{ borderColor: '#cbd5e1', background: '#f8fafc' }}>
           {sheet.banner}
@@ -319,7 +322,7 @@ function Sheet({ sheet }: { sheet: RoadSheet }) {
         </div>
       )}
       {sheet.groups && (
-        <div className={`mt-3 grid grid-cols-1 gap-2 ${groupCols}`}>
+        <div className={`grid grid-cols-1 gap-2 ${cardsOnly ? '' : 'mt-3'} ${groupCols}`}>
           {sheet.groups.map((box) => (
             <Box key={box.title} box={box} />
           ))}
@@ -337,8 +340,7 @@ export function ChapterRoadmap({ slug, data }: { slug: string; data?: ChapterRoa
 
   return (
     <section id={`roadmap-${slug}`}>
-      <p className="text-sm font-semibold text-cyan-700">로드맵</p>
-      <h2 className="mt-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+      <h2 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
         {roadmap.title}
       </h2>
       <p className="mt-1 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
