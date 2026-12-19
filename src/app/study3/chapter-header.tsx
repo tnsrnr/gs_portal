@@ -2,12 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { chapterRoadmaps } from './chapter-roadmaps';
 import { getStudy3TocItem, isCollectionSlug } from './toc';
 
 export function Study3ChapterHeader({ slug, mode }: { slug: string; mode: 'keywords' | 'roadmap' }) {
   const router = useRouter();
   const item = getStudy3TocItem(slug);
   const collection = isCollectionSlug(slug);
+  const lead = collection ? undefined : chapterRoadmaps[slug]?.lead;
 
   return (
     <div className={collection ? 'mb-3' : 'mb-6'}>
@@ -26,8 +28,13 @@ export function Study3ChapterHeader({ slug, mode }: { slug: string; mode: 'keywo
       </button>
       {item && (
         <div className={`flex flex-wrap items-center gap-3 ${collection ? 'mt-2' : 'mt-4'}`}>
-          <h1 className={`font-bold ${collection ? 'text-xl' : 'text-2xl'}`} style={{ color: 'var(--text-primary)' }}>
-            {item.label}
+          <h1 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 font-bold ${collection ? 'text-xl' : 'text-2xl'}`} style={{ color: 'var(--text-primary)' }}>
+            <span>{item.label}</span>
+            {lead && (
+              <span className="text-sm font-normal leading-6" style={{ color: 'var(--text-secondary)' }}>
+                {lead}
+              </span>
+            )}
           </h1>
           {!collection && (
             <div className="flex rounded-full border p-1" style={{ borderColor: 'var(--border-color)' }}>

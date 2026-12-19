@@ -25,7 +25,7 @@ export default function Study3ChapterPage() {
         ) : roadmaps ? (
           <AllRoadmapsView />
         ) : (
-          <ChapterRoadmap slug={params.slug} />
+          <ChapterRoadmap slug={params.slug} showHeading={false} />
         )}
       </div>
     </div>

@@ -4,7 +4,7 @@ import type { ChapterRoadmapData } from './chapter-roadmaps';
 export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   strategy: {
     title: '경영전략',
-    lead: '방향을 정하고, IT로 실행·운영하며, 새 사업과 고객 가치로 잇는다.',
+    lead: '조직의 방향을 정하고, 성과·IT 기획·운영·조달·혁신을 통해 사업과 고객 가치를 만드는 영역.',
     sheets: [
       {
         title: '구성',
@@ -24,7 +24,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   project: {
     title: '프로젝트관리',
-    lead: '착수에서 종료까지, 범위·일정·원가와 사람·위험을 한 흐름으로 본다.',
+    lead: '착수부터 종료까지 범위·일정·원가·품질과 사람·위험을 계획하고 통제하는 영역.',
     sheets: [
       {
         title: '구성',
@@ -41,7 +41,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   software: {
     title: '소프트웨어',
-    lead: '만드는 순서를 고르고, 요구·설계·구현·테스트·품질로 이어 간다.',
+    lead: '개발 방법을 고르고, 요구·설계·구현·테스트·품질로 소프트웨어를 만들고 운영하는 영역.',
     sheets: [
       {
         title: '구성',
@@ -59,7 +59,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   'digital-service': {
     title: '디지털서비스',
-    lead: '화면과 API에서 클라우드를 거쳐, 산업 현장과 신뢰 장부까지 붙는다.',
+    lead: '화면과 API, 클라우드를 거쳐 산업 현장 서비스와 신뢰 기술을 제공하는 영역.',
     sheets: [
       {
         title: '구성',
@@ -76,7 +76,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   'digital-network': {
     title: '디지털네트워크',
-    lead: '층을 나누고 주소를 잡은 뒤, 무선·사물·소프트웨어 정의 망으로 넓힌다.',
+    lead: '링크·주소·전송을 바탕으로 무선·사물·소프트웨어 정의 망까지 정보를 잇는 영역.',
     sheets: [
       {
         title: '구성',
@@ -95,7 +95,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   'digital-security': {
     title: '디지털시큐리티',
-    lead: '암호와 신원으로 확인하고, 경계를 나눈 뒤, 탐지하고 체계로 남긴다.',
+    lead: '암호와 신원으로 확인하고, 경계를 나눈 뒤 탐지·대응하며 제도와 체계로 지키는 영역.',
     sheets: [
       {
         title: '구성',
@@ -113,7 +113,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   'data-analysis': {
     title: '데이터분석',
-    lead: '모델을 세우고, 거래를 지키고, 커지면 나누며, 모아 본 뒤 맡긴다.',
+    lead: '데이터를 모델링·정규화하고, 거래를 지키며, 확장·분석·빅데이터·거버넌스로 다루는 영역.',
     sheets: [
       {
         title: '구성',
@@ -132,7 +132,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   ai: {
     title: '인공지능',
-    lead: '배우고, 모델을 고르고, 맞춘 뒤 점수를 보고 서비스로 올린다.',
+    lead: '학습 방식을 고르고 모델을 맞춘 뒤 평가하며, 서비스로 올리고 책임을 지는 영역.',
     sheets: [
       {
         title: '구성',
@@ -149,7 +149,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   'ca-system': {
     title: 'CA·시스템',
-    lead: '명령이 실행되고, 가까운 메모리에 두고, 저장과 병렬로 버틴다.',
+    lead: '명령 실행과 제어, 메모리·저장, 병렬 처리와 실행 환경으로 컴퓨터가 일하는 영역.',
     sheets: [
       {
         title: '구성',
@@ -168,7 +168,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   algorithm: {
     title: '알고리즘',
-    lead: '비용을 보고, 줄을 세우고, 그래프에서 길과 그물을 가른다.',
+    lead: '풀이 비용을 재고, 정렬하며, 그래프에서 길과 최소 그물을 찾는 영역.',
     sheets: [
       {
         title: '구성',
@@ -185,7 +185,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   os: {
     title: '운영체제',
-    lead: '누가 CPU를 쓰고, 잠금을 지키며, 메모리와 디스크를 나눈다.',
+    lead: 'CPU 순서를 정하고, 동기화를 지키며, 메모리·디스크·입출력을 나누어 프로그램을 돌리는 영역.',
     sheets: [
       {
         title: '구성',
@@ -202,7 +202,7 @@ export const study3Roadmaps: Record<string, ChapterRoadmapData> = {
   },
   'data-structure': {
     title: '자료구조',
-    lead: '한 줄로 담을지, 나무로 찾을지, 범위로 자를지 고른다.',
+    lead: '데이터를 선형·트리·공간 구조에 담고, 찾고 순회하는 규칙을 정하는 영역.',
     sheets: [
       {
         title: '구성',

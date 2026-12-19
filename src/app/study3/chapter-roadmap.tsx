@@ -338,19 +338,29 @@ function Sheet({ sheet }: { sheet: RoadSheet }) {
   );
 }
 
-export function ChapterRoadmap({ slug, data }: { slug: string; data?: ChapterRoadmapData }) {
+export function ChapterRoadmap({
+  slug,
+  data,
+  showHeading = true,
+}: {
+  slug: string;
+  data?: ChapterRoadmapData;
+  showHeading?: boolean;
+}) {
   const roadmap = data ?? chapterRoadmaps[slug];
   if (!roadmap) return null;
 
   return (
     <section id={`roadmap-${slug}`}>
-      <h2 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        {roadmap.title}
-      </h2>
-      <p className="mt-1 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
-        {roadmap.lead}
-      </p>
-      <div className="mt-3 flex flex-col gap-3">
+      {showHeading && (
+        <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1" style={{ color: 'var(--text-primary)' }}>
+          <span className="text-2xl font-bold">{roadmap.title}</span>
+          <span className="text-sm font-normal leading-6" style={{ color: 'var(--text-secondary)' }}>
+            {roadmap.lead}
+          </span>
+        </h2>
+      )}
+      <div className={`flex flex-col gap-3 ${showHeading ? 'mt-3' : ''}`}>
         {roadmap.sheets.map((sheet) => (
           <Sheet key={sheet.title} sheet={sheet} />
         ))}

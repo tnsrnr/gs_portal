@@ -5,6 +5,7 @@ import { ArrowLeft, Folder } from 'lucide-react';
 import { studyToc } from '../study2/toc';
 import { study3Keywords } from './keywords';
 import { study3SkimPieceCount } from './skim-pieces';
+import { chapterRoadmaps } from './chapter-roadmaps';
 import { isRoadmapsSlug, piecesVariant, study3Toc } from './toc';
 
 export default function Study3IndexPage() {
@@ -55,7 +56,14 @@ export default function Study3IndexPage() {
                     style={{ borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
                   >
                     <Folder className="h-5 w-5 shrink-0 text-cyan-600" fill="currentColor" />
-                    <span className="min-w-0 flex-1 text-[15px]">{item.label}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="text-[15px]">{item.label}</span>
+                      {chapterRoadmaps[item.slug]?.lead && (
+                        <span className="mt-0.5 block text-[12px] font-normal leading-5" style={{ color: 'var(--text-secondary)' }}>
+                          {chapterRoadmaps[item.slug].lead}
+                        </span>
+                      )}
+                    </span>
                     <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                       {`${count}개`}
                     </span>
