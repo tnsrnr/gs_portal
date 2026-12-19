@@ -11,7 +11,7 @@ export function AllRoadmapsView() {
         전 과목 로드맵
       </h2>
       <p className="mt-1 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>
-        1~12 대분류 로드맵을 한곳에서 이어서 봅니다. 위 바로가기로 원하는 과목으로 이동합니다.
+        1~12 대분류 로드맵을 한곳에서 이어서 봅니다. 칸마다 키워드와 짧은 설명이 있습니다.
       </p>
 
       <nav className="mt-3 -mx-1 overflow-x-auto px-1 py-2">

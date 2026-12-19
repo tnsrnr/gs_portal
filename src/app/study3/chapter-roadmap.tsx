@@ -1,4 +1,4 @@
-import type { RoadBlock, RoadBox, RoadSheet, Tone } from './chapter-roadmaps';
+import type { ChapterRoadmapData, RoadBlock, RoadBox, RoadSheet, Tone } from './chapter-roadmaps';
 import { chapterRoadmaps } from './chapter-roadmaps';
 import { roadmapMeanings } from './roadmap-meanings';
 
@@ -13,8 +13,8 @@ const toneStyle: Record<Tone, { background: string; borderColor: string; color: 
 function TopicLine({ name }: { name: string }) {
   const meaning = roadmapMeanings[name];
   return (
-    <li className="text-[12px] leading-5 text-slate-800">
-      <span className="font-semibold">{name}</span>
+    <li className="text-[12px] leading-5">
+      <span className="font-bold text-slate-900">{name}</span>
       {meaning && <span className="font-normal text-slate-500"> {meaning}</span>}
     </li>
   );
@@ -331,8 +331,8 @@ function Sheet({ sheet }: { sheet: RoadSheet }) {
   );
 }
 
-export function ChapterRoadmap({ slug }: { slug: string }) {
-  const roadmap = chapterRoadmaps[slug];
+export function ChapterRoadmap({ slug, data }: { slug: string; data?: ChapterRoadmapData }) {
+  const roadmap = data ?? chapterRoadmaps[slug];
   if (!roadmap) return null;
 
   return (
