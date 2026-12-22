@@ -324,3 +324,102 @@ export async function migrateLocalQuizStats(): Promise<QuizStat[] | null> {
 export function findKeyword(id: string): QuizKeyword | undefined {
   return CATALOG.keywords.find((kw) => kw.id === id);
 }
+
+/** 3레벨 랜덤: 뜻을 보고 키워드를 고르거나, 키워드를 보고 뜻을 고른다. */
+export type Level3QuizMode = 'definition' | 'keyword';
+
+export type Level3Question = {
+  id: string;
+  mode: Level3QuizMode;
+  prompt: string;
+  choices: { id: string; text: string }[];
+  answerId: string;
+  homePart: string;
+  homeGroup: string;
+  homeChunk: string;
+};
+
+function compactText(value: string) {
+  return value.toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+}
+
+function bigrams(value: string) {
+  const text = compactText(value);
+  const grams = new Set<string>();
+  if (text.length < 2) {
+    if (text) grams.add(text);
+    return grams;
+  }
+  for (let i = 0; i < text.length - 1; i += 1) grams.add(text.slice(i, i + 2));
+  return grams;
+}
+
+function textSimilarity(a: string, b: string) {
+  const left = bigrams(a);
+  const right = bigrams(b);
+  if (left.size === 0 || right.size === 0) return 0;
+  let shared = 0;
+  for (const gram of left) if (right.has(gram)) shared += 1;
+  return (2 * shared) / (left.size + right.size);
+}
+
+/** 같은 조각·칸·대분류에 있고, 이름과 뜻이 닮을수록 높다. */
+function distractorScore(answer: QuizKeyword, candidate: QuizKeyword) {
+  let score = 0;
+  if (candidate.homeChunk === answer.homeChunk && candidate.homeGroup === answer.homeGroup) score += 1000;
+  else if (candidate.homeGroup === answer.homeGroup) score += 600;
+  else if (candidate.homePart === answer.homePart) score += 250;
+  score += textSimilarity(answer.head, candidate.head) * 120;
+  score += textSimilarity(answer.definition, candidate.definition) * 80;
+  score += textSimilarity(answer.topic, candidate.topic) * 40;
+  return score;
+}
+
+function pickDistractor(answer: QuizKeyword, mode: Level3QuizMode): QuizKeyword | null {
+  const answerText = mode === 'definition' ? compactText(answer.head) : compactText(answer.definition);
+  const candidates = CATALOG.keywords.filter((kw) => {
+    if (kw.id === answer.id) return false;
+    const text = mode === 'definition' ? compactText(kw.head) : compactText(kw.definition);
+    if (!text || text === answerText) return false;
+    if (compactText(kw.head) === compactText(answer.head)) return false;
+    if (compactText(kw.definition) === compactText(answer.definition)) return false;
+    return true;
+  });
+  if (candidates.length === 0) return null;
+  const ranked = candidates
+    .map((kw) => ({ kw, score: distractorScore(answer, kw) + Math.random() * 8 }))
+    .sort((a, b) => b.score - a.score);
+  return ranked[0].kw;
+}
+
+export function buildLevel3Questions(
+  mode: Level3QuizMode,
+  count: number,
+  partTitle: string | null = null,
+): Level3Question[] {
+  const pool = (partTitle ? CATALOG.keywords.filter((kw) => kw.homePart === partTitle) : CATALOG.keywords).filter(
+    (kw) => kw.head.trim() && kw.definition.trim(),
+  );
+  const chosen = shuffle(pool).slice(0, Math.min(pool.length, Math.max(1, Math.floor(count))));
+  const questions: Level3Question[] = [];
+  for (const answer of chosen) {
+    const wrong = pickDistractor(answer, mode);
+    if (!wrong) continue;
+    const answerText = mode === 'definition' ? answer.head : answer.definition;
+    const wrongText = mode === 'definition' ? wrong.head : wrong.definition;
+    questions.push({
+      id: answer.id,
+      mode,
+      prompt: mode === 'definition' ? answer.definition : answer.head,
+      choices: shuffle([
+        { id: answer.id, text: answerText },
+        { id: wrong.id, text: wrongText },
+      ]),
+      answerId: answer.id,
+      homePart: answer.homePart,
+      homeGroup: answer.homeGroup,
+      homeChunk: answer.homeChunk,
+    });
+  }
+  return questions;
+}
