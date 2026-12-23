@@ -4,25 +4,25 @@ import { useEffect, type ReactNode } from 'react';
 
 const IMG = '/images/gtp-datastructure';
 
-function Title({ size, children }: { size: 'xl' | 'lg' | 'md'; children: ReactNode }) {
+export function Title({ size, children }: { size: 'xl' | 'lg' | 'md'; children: ReactNode }) {
   if (size === 'xl') return <h1 className="text-[24px] font-semibold leading-8 text-[#0d0d0d]">{children}</h1>;
   if (size === 'lg') return <h2 className="pt-2 text-[20px] font-semibold leading-7 text-[#0d0d0d]">{children}</h2>;
   return <h3 className="pt-1 text-[18px] font-semibold leading-7 text-[#0d0d0d]">{children}</h3>;
 }
 
-function P({ children }: { children: ReactNode }) {
+export function P({ children }: { children: ReactNode }) {
   return <p className="text-[16px] leading-7 text-[#0d0d0d]">{children}</p>;
 }
 
-function B({ children }: { children: ReactNode }) {
+export function B({ children }: { children: ReactNode }) {
   return <strong className="font-semibold">{children}</strong>;
 }
 
-function Divider({ subtle }: { subtle?: boolean }) {
+export function Divider({ subtle }: { subtle?: boolean }) {
   return <hr className={subtle ? 'border-0 border-t border-[#ececec]' : 'my-2 border-0 border-t border-[#e5e5e5]'} />;
 }
 
-function Bullets({ items, ordered }: { items: ReactNode[]; ordered?: boolean }) {
+export function Bullets({ items, ordered }: { items: ReactNode[]; ordered?: boolean }) {
   const Tag = ordered ? 'ol' : 'ul';
   return (
     <Tag className={`${ordered ? 'list-decimal' : 'list-disc'} space-y-2 pl-6 text-[16px] leading-7 text-[#0d0d0d]`}>
@@ -35,14 +35,14 @@ function Bullets({ items, ordered }: { items: ReactNode[]; ordered?: boolean }) 
   );
 }
 
-function Table({ head, rows }: { head: string[]; rows: string[][] }) {
+export function Table({ head, rows, endAlign }: { head: string[]; rows: string[][]; endAlign?: number[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-[15px] leading-6 text-[#0d0d0d]">
         <thead>
           <tr>
-            {head.map((cell) => (
-              <th key={cell} className="border-b border-[#d9d9d9] px-3 py-2 font-semibold">
+            {head.map((cell, index) => (
+              <th key={cell} className={`border-b border-[#d9d9d9] px-3 py-2 font-semibold ${endAlign?.includes(index) ? 'text-right' : ''}`}>
                 {cell}
               </th>
             ))}
@@ -52,7 +52,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
           {rows.map((row) => (
             <tr key={row.join('|')}>
               {row.map((cell, index) => (
-                <td key={index} className="border-b border-[#ececec] px-3 py-2 align-top">
+                <td key={index} className={`border-b border-[#ececec] px-3 py-2 align-top ${endAlign?.includes(index) ? 'text-right' : ''}`}>
                   {cell}
                 </td>
               ))}
@@ -64,7 +64,7 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   );
 }
 
-function Figure({ src, alt, ratio, source }: { src: string; alt: string; ratio: string; source: string }) {
+export function Figure({ src, alt, ratio, source }: { src: string; alt: string; ratio: string; source: string }) {
   const host = new URL(source).hostname.replace(/^www\./, '');
   return (
     <figure className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white">
@@ -81,7 +81,7 @@ function Figure({ src, alt, ratio, source }: { src: string; alt: string; ratio: 
   );
 }
 
-function ArrowDown() {
+export function ArrowDown() {
   return (
     <div className="flex justify-center text-[#8f8f8f]" aria-hidden="true">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -121,7 +121,7 @@ function Priority({ title, badge, tone, detail }: { title: string; badge: string
   );
 }
 
-export function GtpDataStructureDialog({ onClose }: { onClose: () => void }) {
+export function GtpDialog({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -140,7 +140,7 @@ export function GtpDataStructureDialog({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="gtp 자료구조 흐름 설명"
+        aria-label={label}
         className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}
         style={{ fontFamily: 'ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple SD Gothic Neo", Arial, sans-serif' }}
@@ -157,7 +157,16 @@ export function GtpDataStructureDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-6 sm:px-8">
-          <article className="mx-auto flex max-w-[48rem] flex-col gap-4 break-keep">
+          <article className="mx-auto flex max-w-[48rem] flex-col gap-4 break-keep">{children}</article>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function GtpDataStructureDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <GtpDialog label="gtp 자료구조 흐름 설명" onClose={onClose}>
             <Title size="xl">12. 자료구조 (Data Structure)</Title>
             <P>
               <B>핵심 개념: 프로그램에서 데이터를 어떻게 담고, 찾고, 처리할 것인가?</B>
@@ -411,9 +420,6 @@ export function GtpDataStructureDialog({ onClose }: { onClose: () => void }) {
               <B>선형 자료구조 → 트리 → 균형 탐색 트리 → DB 인덱스 → 공간 인덱스 → 탐색 및 순회 알고리즘</B>
             </P>
             <P>이 흐름을 이해하면 개별 용어 암기보다 기술사 답안에서 자료구조 간 관계와 발전 이유를 설명하기 쉬워진다.</P>
-          </article>
-        </div>
-      </div>
-    </div>
+    </GtpDialog>
   );
 }
