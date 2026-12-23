@@ -146,7 +146,7 @@ export function GtpDialog({ label, onClose, children }: { label: string; onClose
         style={{ fontFamily: 'ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica, "Apple SD Gothic Neo", Arial, sans-serif' }}
       >
         <div className="flex items-center justify-between border-b border-[#ececec] px-5 py-3">
-          <span className="text-[14px] font-semibold text-[#0d0d0d]">gtp</span>
+          <span className="text-[14px] font-semibold text-[#0d0d0d]">gpt</span>
           <button
             type="button"
             onClick={onClose}
@@ -166,7 +166,7 @@ export function GtpDialog({ label, onClose, children }: { label: string; onClose
 
 export function GtpDataStructureDialog({ onClose }: { onClose: () => void }) {
   return (
-    <GtpDialog label="gtp 자료구조 흐름 설명" onClose={onClose}>
+    <GtpDialog label="gpt 자료구조 흐름 설명" onClose={onClose}>
             <Title size="xl">12. 자료구조 (Data Structure)</Title>
             <P>
               <B>핵심 개념: 프로그램에서 데이터를 어떻게 담고, 찾고, 처리할 것인가?</B>

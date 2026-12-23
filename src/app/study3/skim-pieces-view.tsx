@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { CHUNK_NOTES, GROUP_NOTES, PART_NOTES } from './skim-notes';
 import { GtpDataStructureDialog } from './gtp-datastructure';
 import { GtpOsDialog } from './gtp-os';
+import { GptAlgoDialog } from './gpt-algo';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
 import {
   buildChoiceSlots,
@@ -400,7 +401,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     correct: number;
     startedAt: Date;
   } | null>(null);
-  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | null>(null);
+  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | null>(null);
 
   const quizPool = quizPoolSize(quizPart);
   const quizMoveOptions = useMemo(() => quizMoveChoices(quizPool), [quizPool]);
@@ -855,14 +856,20 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                     <span className={t.partMeta}>
                       {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
                     </span>
-                    {notes && level === 3 && (part.title === '자료에 담는다' || part.title === '운영체제가 돌린다') && (
+                    {notes && level === 3 && (part.title === '자료에 담는다' || part.title === '운영체제가 돌린다' || part.title === '풀이 방법') && (
                       <button
                         type="button"
-                        onClick={() => setGtpOpen(part.title === '운영체제가 돌린다' ? 'os' : 'ds')}
+                        onClick={() => setGtpOpen(part.title === '운영체제가 돌린다' ? 'os' : part.title === '풀이 방법' ? 'algo' : 'ds')}
                         className="rounded border border-slate-400 bg-white px-2 py-0.5 text-[12px] font-bold text-slate-800 hover:bg-slate-100"
-                        title={part.title === '운영체제가 돌린다' ? 'gtp 운영체제 흐름 설명' : 'gtp 자료구조 흐름 설명'}
+                        title={
+                          part.title === '운영체제가 돌린다'
+                            ? 'gpt 운영체제 흐름 설명'
+                            : part.title === '풀이 방법'
+                              ? 'gpt 알고리즘 흐름 설명'
+                              : 'gpt 자료구조 흐름 설명'
+                        }
                       >
-                        gtp
+                        gpt
                       </button>
                     )}
                   </span>
@@ -892,6 +899,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
       {gtpOpen === 'ds' && notes && level === 3 && <GtpDataStructureDialog onClose={() => setGtpOpen(null)} />}
       {gtpOpen === 'os' && notes && level === 3 && <GtpOsDialog onClose={() => setGtpOpen(null)} />}
+      {gtpOpen === 'algo' && notes && level === 3 && <GptAlgoDialog onClose={() => setGtpOpen(null)} />}
 
       {level3Quiz && (() => {
         const question = level3Quiz.questions[level3Quiz.index];

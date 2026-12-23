@@ -34,7 +34,7 @@ const FLOW = [
 
 export function GtpOsDialog({ onClose }: { onClose: () => void }) {
   return (
-    <GtpDialog label="gtp 운영체제 흐름 설명" onClose={onClose}>
+    <GtpDialog label="gpt 운영체제 흐름 설명" onClose={onClose}>
       <Title size="xl">11. 운영체제 (Operating System)</Title>
       <P>
         <B>핵심 개념: 하드웨어 자원을 관리하고 프로그램을 실행시킨다.</B>
