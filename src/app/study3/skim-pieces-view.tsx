@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { CHUNK_NOTES, GROUP_NOTES, PART_NOTES } from './skim-notes';
+import { GtpDataStructureDialog } from './gtp-datastructure';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
 import {
   buildChoiceSlots,
@@ -398,6 +399,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     correct: number;
     startedAt: Date;
   } | null>(null);
+  const [gtpOpen, setGtpOpen] = useState(false);
 
   const quizPool = quizPoolSize(quizPart);
   const quizMoveOptions = useMemo(() => quizMoveChoices(quizPool), [quizPool]);
@@ -848,8 +850,20 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                   )}
                 </h2>
                 {level >= 3 && (
-                  <span className={t.partMeta}>
-                    {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
+                  <span className="ml-auto flex shrink-0 items-center gap-2">
+                    <span className={t.partMeta}>
+                      {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
+                    </span>
+                    {notes && level === 3 && part.title === '자료에 담는다' && (
+                      <button
+                        type="button"
+                        onClick={() => setGtpOpen(true)}
+                        className="rounded border border-slate-400 bg-white px-2 py-0.5 text-[12px] font-bold text-slate-800 hover:bg-slate-100"
+                        title="gtp 자료구조 흐름 설명"
+                      >
+                        gtp
+                      </button>
+                    )}
                   </span>
                 )}
               </div>
@@ -874,6 +888,8 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
           ))}
         </div>
       )}
+
+      {gtpOpen && notes && level === 3 && <GtpDataStructureDialog onClose={() => setGtpOpen(false)} />}
 
       {level3Quiz && (() => {
         const question = level3Quiz.questions[level3Quiz.index];
