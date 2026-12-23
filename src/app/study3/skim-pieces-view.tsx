@@ -173,8 +173,6 @@ function autoWidths(): Widths {
 
 const AUTO_WIDTHS = autoWidths();
 const WIDTH_KEY = 'study3.pieces.widths';
-/** 설명 버전 2레벨에서 조각 이름 칸의 최소 폭(rem). */
-const NOTE_LABEL_REM = 11;
 const PER_ROW_KEY = 'study3.pieces.perRow';
 const DEFAULT_PER_ROW = 3;
 const QUIZ_MOVE_KEY = 'study3.pieces.quizMove';
@@ -252,7 +250,7 @@ function TableGroup({
           <div
             key={chunk.title}
             className="grid last:flex-1"
-            style={{ gridTemplateColumns: `${showNote ? Math.max(widths.label, NOTE_LABEL_REM) : widths.label}rem minmax(0,1fr)` }}
+            style={{ gridTemplateColumns: `${widths.label}rem minmax(0,1fr)` }}
           >
             <div
               className={`border-r px-2 leading-5 ${level === 2 ? 'py-1.5' : 'py-2'} ${t.label} ${
