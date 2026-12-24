@@ -208,6 +208,8 @@ function TableGroup({
   const count = countLines(group.chunks);
   /** 설명 버전의 2·3레벨에서는 조각 이름 밑에 1레벨의 조각 설명을 작은 글씨로 붙인다. */
   const showNote = variant === 'notes' && level >= 2;
+  /** 대분류보다 한 단계 가벼운 중분류 머리글. */
+  const hierarchy = variant === 'notes' && level >= 2;
   const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
   /** 3레벨에서 조각 이름을 눌러, 그 조각 키워드를 괄호 풀이(영문 전체 이름)까지 펼친 조각. */
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -229,15 +231,19 @@ function TableGroup({
   }, [picked]);
   return (
     <article className={`flex flex-col overflow-hidden rounded border bg-white ${t.table}`}>
-      <h3 className={`flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-3 ${level === 2 ? 'py-1.5' : 'py-2'} ${t.groupHead}`}>
+      <h3
+        className={`flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-3 ${level === 2 ? 'py-1.5' : 'py-2'} ${
+          hierarchy ? 'border-b border-slate-300 bg-slate-200' : t.groupHead
+        }`}
+      >
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className={`leading-6 ${t.groupTitle}`}>{group.title}</span>
+          <span className={`leading-6 ${hierarchy ? 'text-[14px] font-semibold text-slate-900' : t.groupTitle}`}>{group.title}</span>
           {variant === 'notes' && level === 3 && GROUP_NOTES[group.title] && (
-            <span className="text-[10px] font-normal leading-[1.4] text-slate-300">{GROUP_NOTES[group.title]}</span>
+            <span className={`text-[10px] font-normal leading-[1.4] ${hierarchy ? 'text-slate-500' : 'text-slate-300'}`}>{GROUP_NOTES[group.title]}</span>
           )}
         </span>
         {level >= 3 && (
-          <span className={`font-medium ${t.groupMeta}`}>
+          <span className={`font-medium ${hierarchy ? 'text-[11px] text-slate-500' : t.groupMeta}`}>
             {count} · {group.chunks.length}조각
           </span>
         )}
@@ -253,7 +259,9 @@ function TableGroup({
             style={{ gridTemplateColumns: `${widths.label}rem minmax(0,1fr)` }}
           >
             <div
-              className={`border-r px-2 leading-5 ${level === 2 ? 'py-1.5' : 'py-2'} ${t.label} ${
+              className={`border-r px-2 leading-5 ${level === 2 ? 'py-1.5' : 'py-2'} ${
+                hierarchy ? 'border-slate-200 bg-slate-50 text-[13px] font-medium text-slate-600' : t.label
+              } ${
                 level === 3
                   ? 'cursor-pointer select-none hover:!bg-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-700'
                   : ''
@@ -276,7 +284,7 @@ function TableGroup({
             >
               {chunk.title}
               {showNote && CHUNK_NOTES[`${group.title}/${chunk.title}`] && (
-                <span className="mt-0.5 block text-[10px] font-normal leading-[1.4] text-slate-700">
+                <span className={`mt-0.5 block text-[10px] font-normal leading-[1.4] ${hierarchy ? 'text-slate-500' : 'text-slate-700'}`}>
                   {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
                 </span>
               )}
@@ -324,9 +332,9 @@ function TableGroup({
                         style={{ gridTemplateColumns: `${widths.kw}rem minmax(0,1fr)` }}
                       >
                         <span>
-                          <span className={t.kw}>{line.head}</span>
+                          <span className={hierarchy ? 'text-[12.5px] font-medium text-slate-800' : t.kw}>{line.head}</span>
                         </span>
-                        <span className={t.def}>{tail || line.definition}</span>
+                        <span className={hierarchy ? 'text-[12.5px] text-slate-600' : t.def}>{tail || line.definition}</span>
                       </li>
                     );
                   })}
@@ -839,26 +847,28 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       {level >= 2 && (
         <div className="mt-3 flex flex-col gap-3">
           {study3SkimPieces.map((part) => (
-            <section key={part.title} className={`rounded-md border px-3 ${level === 2 ? 'py-2' : 'py-3'} ${t.part}`}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6 ${t.partTitle}`}>
-                  <PartName title={part.title} />
+            <section key={part.title} className={`overflow-hidden rounded-md border ${notes && level >= 2 ? 'border-slate-300 bg-white' : `${level === 2 ? 'px-3 py-2' : 'px-3 py-3'} ${t.part}`}`}>
+              <div className={`flex flex-wrap items-baseline justify-between gap-2 ${notes && level >= 2 ? 'border-b border-slate-300 bg-slate-300 px-3 py-2' : ''}`}>
+                <h2 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6 ${notes && level >= 2 ? 'text-[16px] font-bold text-slate-900' : t.partTitle}`}>
+                  <PartName title={part.title} muted={notes && level >= 2 ? 'text-slate-600' : undefined} />
                   {notes && level === 3 && PART_NOTES[part.title] ? (
                     <span className="text-[11px] font-normal leading-[1.4] text-slate-600">{PART_NOTES[part.title]}</span>
                   ) : (
-                    level >= 3 && PART_SUBTITLE[part.title] && <span className={`font-normal ${t.partSub}`}>{PART_SUBTITLE[part.title]}</span>
+                    level >= 3 && PART_SUBTITLE[part.title] && (
+                      <span className={`font-normal ${notes && level >= 2 ? 'text-[12px] text-slate-600' : t.partSub}`}>{PART_SUBTITLE[part.title]}</span>
+                    )
                   )}
                 </h2>
                 {level >= 3 && (
                   <span className="ml-auto flex shrink-0 items-center gap-2">
-                    <span className={t.partMeta}>
+                    <span className={notes && level >= 2 ? 'text-[12px] text-slate-600' : t.partMeta}>
                       {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
                     </span>
                     {notes && level === 3 && (part.title === '자료에 담는다' || part.title === '운영체제가 돌린다' || part.title === '풀이 방법') && (
                       <button
                         type="button"
                         onClick={() => setGtpOpen(part.title === '운영체제가 돌린다' ? 'os' : part.title === '풀이 방법' ? 'algo' : 'ds')}
-                        className="rounded border border-slate-400 bg-white px-2 py-0.5 text-[12px] font-bold text-slate-800 hover:bg-slate-100"
+                        className="rounded border border-slate-400 bg-white px-2 py-0.5 text-[12px] font-bold text-slate-800 hover:bg-slate-50"
                         title={
                           part.title === '운영체제가 돌린다'
                             ? 'gpt 운영체제 흐름 설명'
@@ -874,7 +884,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                 )}
               </div>
               <div
-                className={`grid ${level === 2 ? 'mt-2 gap-2' : 'mt-3 gap-2.5'}`}
+                className={`grid ${level === 2 ? 'mt-2 gap-2' : 'mt-3 gap-2.5'} ${notes && level >= 2 ? (level === 2 ? 'px-3 pb-2' : 'px-3 pb-3') : ''}`}
                 style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${level === 2 ? (notes ? 32 : 24) : 38}rem), 1fr))` }}
               >
                 {part.groups.map((group) => (
