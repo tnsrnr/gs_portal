@@ -5,6 +5,7 @@ import { CHUNK_NOTES, GROUP_NOTES, PART_NOTES } from './skim-notes';
 import { GtpDataStructureDialog } from './gtp-datastructure';
 import { GtpOsDialog } from './gtp-os';
 import { GptAlgoDialog } from './gpt-algo';
+import { GptCaDialog } from './gpt-ca';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
 import {
   buildChoiceSlots,
@@ -39,6 +40,14 @@ const LEVEL_OPTIONS: { value: Level; label: string; hint: string }[] = [
   { value: 1, label: '1레벨', hint: '칸 + 조각 이름' },
   { value: 2, label: '2레벨', hint: '키워드까지' },
   { value: 3, label: '3레벨', hint: '뜻까지 전부' },];
+
+/** 3레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
+const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca'; title: string }> = {
+  '자료에 담는다': { id: 'ds', title: 'gpt 자료구조 흐름 설명' },
+  '운영체제가 돌린다': { id: 'os', title: 'gpt 운영체제 흐름 설명' },
+  '풀이 방법': { id: 'algo', title: 'gpt 알고리즘 흐름 설명' },
+  '기계가 계산한다': { id: 'ca', title: 'gpt CA 및 System 흐름 설명' },
+};
 
 /** 큰 갈래 이름만으로는 막연해서, 그 안에 뭐가 있는지 한 줄로 보여 준다. */
 const PART_SUBTITLE: Record<string, string> = {
@@ -332,7 +341,7 @@ function TableGroup({
                         style={{ gridTemplateColumns: `${widths.kw}rem minmax(0,1fr)` }}
                       >
                         <span>
-                          <span className={hierarchy ? 'text-[12.5px] font-medium text-slate-800' : t.kw}>{line.head}</span>
+                          <span className={hierarchy ? 'text-[12.5px] font-bold text-slate-800' : t.kw}>{line.head}</span>
                         </span>
                         <span className={hierarchy ? 'text-[12.5px] text-slate-600' : t.def}>{tail || line.definition}</span>
                       </li>
@@ -407,7 +416,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     correct: number;
     startedAt: Date;
   } | null>(null);
-  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | null>(null);
+  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | 'ca' | null>(null);
 
   const quizPool = quizPoolSize(quizPart);
   const quizMoveOptions = useMemo(() => quizMoveChoices(quizPool), [quizPool]);
@@ -864,18 +873,12 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                     <span className={notes && level >= 2 ? 'text-[12px] text-slate-600' : t.partMeta}>
                       {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
                     </span>
-                    {notes && level === 3 && (part.title === '자료에 담는다' || part.title === '운영체제가 돌린다' || part.title === '풀이 방법') && (
+                    {notes && level === 3 && GPT_DIALOG[part.title] && (
                       <button
                         type="button"
-                        onClick={() => setGtpOpen(part.title === '운영체제가 돌린다' ? 'os' : part.title === '풀이 방법' ? 'algo' : 'ds')}
+                        onClick={() => setGtpOpen(GPT_DIALOG[part.title].id)}
                         className="rounded border border-slate-400 bg-white px-2 py-0.5 text-[12px] font-bold text-slate-800 hover:bg-slate-50"
-                        title={
-                          part.title === '운영체제가 돌린다'
-                            ? 'gpt 운영체제 흐름 설명'
-                            : part.title === '풀이 방법'
-                              ? 'gpt 알고리즘 흐름 설명'
-                              : 'gpt 자료구조 흐름 설명'
-                        }
+                        title={GPT_DIALOG[part.title].title}
                       >
                         gpt
                       </button>
@@ -908,6 +911,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       {gtpOpen === 'ds' && notes && level === 3 && <GtpDataStructureDialog onClose={() => setGtpOpen(null)} />}
       {gtpOpen === 'os' && notes && level === 3 && <GtpOsDialog onClose={() => setGtpOpen(null)} />}
       {gtpOpen === 'algo' && notes && level === 3 && <GptAlgoDialog onClose={() => setGtpOpen(null)} />}
+      {gtpOpen === 'ca' && notes && level === 3 && <GptCaDialog onClose={() => setGtpOpen(null)} />}
 
       {level3Quiz && (() => {
         const question = level3Quiz.questions[level3Quiz.index];
