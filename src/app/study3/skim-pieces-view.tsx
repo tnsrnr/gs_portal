@@ -8,6 +8,9 @@ import { GptAlgoDialog } from './gpt-algo';
 import { GptCaDialog } from './gpt-ca';
 import { GptAiDialog } from './gpt-ai';
 import { GptDataDialog } from './gpt-data';
+import { GptSecDialog } from './gpt-sec';
+import { GptNetDialog } from './gpt-net';
+import { GptSvcDialog } from './gpt-svc';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
 import {
   buildChoiceSlots,
@@ -44,13 +47,16 @@ const LEVEL_OPTIONS: { value: Level; label: string; hint: string }[] = [
   { value: 3, label: '3레벨', hint: '뜻까지 전부' },];
 
 /** 3레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
-const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data'; title: string }> = {
+const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc'; title: string }> = {
   '자료에 담는다': { id: 'ds', title: 'gpt 자료구조 흐름 설명' },
   '운영체제가 돌린다': { id: 'os', title: 'gpt 운영체제 흐름 설명' },
   '풀이 방법': { id: 'algo', title: 'gpt 알고리즘 흐름 설명' },
   '기계가 계산한다': { id: 'ca', title: 'gpt CA 및 System 흐름 설명' },
   인공지능: { id: 'ai', title: 'gpt 인공지능 흐름 설명' },
   '데이터로 본다': { id: 'data', title: 'gpt 데이터분석 흐름 설명' },
+  지킨다: { id: 'sec', title: 'gpt 디지털시큐리티 흐름 설명' },
+  '망으로 잇는다': { id: 'net', title: 'gpt 디지털네트워크 흐름 설명' },
+  '서비스로 닿는다': { id: 'svc', title: 'gpt 디지털서비스 흐름 설명' },
 };
 
 /** 큰 갈래 이름만으로는 막연해서, 그 안에 뭐가 있는지 한 줄로 보여 준다. */
@@ -420,7 +426,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     correct: number;
     startedAt: Date;
   } | null>(null);
-  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | null>(null);
+  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | null>(null);
 
   const quizPool = quizPoolSize(quizPart);
   const quizMoveOptions = useMemo(() => quizMoveChoices(quizPool), [quizPool]);
@@ -918,6 +924,9 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       {gtpOpen === 'ca' && notes && level === 3 && <GptCaDialog onClose={() => setGtpOpen(null)} />}
       {gtpOpen === 'ai' && notes && level === 3 && <GptAiDialog onClose={() => setGtpOpen(null)} />}
       {gtpOpen === 'data' && notes && level === 3 && <GptDataDialog onClose={() => setGtpOpen(null)} />}
+      {gtpOpen === 'sec' && notes && level === 3 && <GptSecDialog onClose={() => setGtpOpen(null)} />}
+      {gtpOpen === 'net' && notes && level === 3 && <GptNetDialog onClose={() => setGtpOpen(null)} />}
+      {gtpOpen === 'svc' && notes && level === 3 && <GptSvcDialog onClose={() => setGtpOpen(null)} />}
 
       {level3Quiz && (() => {
         const question = level3Quiz.questions[level3Quiz.index];
