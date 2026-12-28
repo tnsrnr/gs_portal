@@ -112,19 +112,25 @@ export function quizMoveChoiceLabel(choice: QuizMoveChoice, total = QUIZ_TOTAL):
 }
 
 /** 대분류(갈래)별 키워드 수. partTitle이 null이면 전체. */
-export function quizPoolSize(partTitle: string | null = null): number {
-  if (!partTitle) return QUIZ_TOTAL;
-  return CATALOG.keywords.filter((kw) => kw.homePart === partTitle).length;
+export function quizPoolSize(partTitle: string | null = null, allow?: KeywordFilter): number {
+  if (!partTitle && !allow) return QUIZ_TOTAL;
+  return CATALOG.keywords.filter((kw) => (!partTitle || kw.homePart === partTitle) && (!allow || allow(kw.head))).length;
 }
+
+/** 중요도 필터처럼 키워드 이름으로 보일지 정한다. */
+export type KeywordFilter = (head: string) => boolean;
 
 /** 지정한 개수만큼 다른 조각으로 옮긴 배치. partTitle이 있으면 그 대분류 안에서만. */
 export function createRandomPlacement(
   moveCount: number,
   partTitle: string | null = null,
+  allow?: KeywordFilter,
 ): { location: Record<string, SlotKey>; misplaced: number } {
   const { keywords, slots } = CATALOG;
-  const pool = partTitle ? keywords.filter((kw) => kw.homePart === partTitle) : keywords;
-  const poolSlots = partTitle
+  const pool = partTitle || allow
+    ? keywords.filter((kw) => (!partTitle || kw.homePart === partTitle) && (!allow || allow(kw.head)))
+    : keywords;
+  const poolSlots = partTitle || allow
     ? Array.from(new Set(pool.map((kw) => slotKey(kw.homeGroup, kw.homeChunk))))
     : slots;
   const location: Record<string, SlotKey> = {};
@@ -396,9 +402,10 @@ export function buildLevel3Questions(
   mode: Level3QuizMode,
   count: number,
   partTitle: string | null = null,
+  allow?: KeywordFilter,
 ): Level3Question[] {
   const pool = (partTitle ? CATALOG.keywords.filter((kw) => kw.homePart === partTitle) : CATALOG.keywords).filter(
-    (kw) => kw.head.trim() && kw.definition.trim(),
+    (kw) => kw.head.trim() && kw.definition.trim() && (!allow || allow(kw.head)),
   );
   const chosen = shuffle(pool).slice(0, Math.min(pool.length, Math.max(1, Math.floor(count))));
   const questions: Level3Question[] = [];

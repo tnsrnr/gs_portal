@@ -13,7 +13,8 @@ import { GptNetDialog } from './gpt-net';
 import { GptSvcDialog } from './gpt-svc';
 import { GptPmDialog } from './gpt-pm';
 import { GptStDialog } from './gpt-st';
-import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
+import { study3SkimPieces, type SkimChunk, type SkimPieceGroup, type SkimPiecePart } from './skim-pieces';
+import { IMPORTANCE_COUNT, IMPORTANCE_LEVELS, importanceOf, type Importance } from './keyword-importance';
 import {
   buildChoiceSlots,
   buildLevel3Questions,
@@ -33,7 +34,9 @@ import {
   QUIZ_TOTAL,
   resolveMoveCount,
   saveQuizStat,
+  slotKey,
   slotParts,
+  type KeywordFilter,
   type QuizMoveChoice,
   type SlotKey,
 } from './skim-pieces-quiz';
@@ -200,6 +203,39 @@ const PER_ROW_KEY = 'study3.pieces.perRow';
 const DEFAULT_PER_ROW = 3;
 const QUIZ_MOVE_KEY = 'study3.pieces.quizMove';
 const QUIZ_PART_KEY = 'study3.pieces.quizPart';
+const IMPORTANCE_KEY = 'study3.pieces.importance';
+
+const IMPORTANCE_TONE: Record<Importance, string> = {
+  최상: 'text-red-600',
+  상: 'text-orange-600',
+  중: 'text-cyan-700',
+  하: 'text-slate-400',
+  최하: 'text-slate-400',
+};
+
+/** 고른 중요도의 키워드만 남기고, 비게 된 조각·칸·대분류는 뺀다. */
+function filterParts(allow: KeywordFilter, location: Record<string, SlotKey> | null): SkimPiecePart[] {
+  const occupied = new Set<SlotKey>();
+  if (location) {
+    for (const [id, slot] of Object.entries(location)) {
+      const head = id.split('::').slice(2).join('::');
+      if (allow(head)) occupied.add(slot);
+    }
+  }
+  return study3SkimPieces
+    .map((part) => ({
+      ...part,
+      groups: part.groups
+        .map((group) => ({
+          ...group,
+          chunks: group.chunks
+            .map((chunk) => ({ ...chunk, lines: chunk.lines.filter((line) => allow(line.head)) }))
+            .filter((chunk) => chunk.lines.length > 0 || occupied.has(slotKey(group.title, chunk.title))),
+        }))
+        .filter((group) => group.chunks.length > 0),
+    }))
+    .filter((part) => part.groups.length > 0);
+}
 /** null이면 전체 대분류. */
 type QuizPartChoice = string | null;
 
@@ -218,6 +254,7 @@ function TableGroup({
   perRow,
   quizLocation,
   onQuizPick,
+  allow,
 }: {
   group: SkimPieceGroup;
   level: Level;
@@ -226,6 +263,7 @@ function TableGroup({
   perRow: number;
   quizLocation: Record<string, SlotKey> | null;
   onQuizPick: (id: string) => void;
+  allow?: KeywordFilter;
 }) {
   const t = THEMES.base;
   const count = countLines(group.chunks);
@@ -274,7 +312,7 @@ function TableGroup({
       <div className={`flex flex-1 flex-col divide-y ${t.rowDivide}`}>
         {group.chunks.map((chunk) => {
           const full = level === 3 && expanded.has(chunk.title);
-          const level2Rows = level === 2 ? linesInChunk(group.title, chunk, quizLocation) : [];
+          const level2Rows = level === 2 ? linesInChunk(group.title, chunk, quizLocation).filter((row) => !allow || allow(row.line.head)) : [];
           return (
           <div
             key={chunk.title}
@@ -348,6 +386,7 @@ function TableGroup({
                   {chunk.lines.map((line, index) => {
                     /** 펼친 조각에서는 뜻 자리에 "(Business Strategy: 경영전략)" 같은 괄호 풀이가 대신 들어간다. */
                     const tail = full ? splitTail(line.topic) : '';
+                    const importance = importanceOf(line.head);
                     return (
                       <li
                         key={line.head}
@@ -356,6 +395,9 @@ function TableGroup({
                       >
                         <span>
                           <span className={hierarchy ? 'text-[12.5px] font-bold text-slate-800' : t.kw}>{line.head}</span>
+                          {importance && (
+                            <span className={`ml-1 whitespace-nowrap text-[10px] font-normal ${IMPORTANCE_TONE[importance]}`}>({importance})</span>
+                          )}
                         </span>
                         <span className={hierarchy ? 'text-[12.5px] text-slate-600' : t.def}>{tail || line.definition}</span>
                       </li>
@@ -432,7 +474,18 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
   } | null>(null);
   const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | 'pm' | 'st' | null>(null);
 
-  const quizPool = quizPoolSize(quizPart);
+  const [importance, setImportance] = useState<Importance[]>(() => [...IMPORTANCE_LEVELS]);
+  const allow = useMemo<KeywordFilter | undefined>(() => {
+    if (importance.length === IMPORTANCE_LEVELS.length) return undefined;
+    const chosen = new Set(importance);
+    return (head) => {
+      const value = importanceOf(head);
+      return !!value && chosen.has(value);
+    };
+  }, [importance]);
+  const shownParts = useMemo(() => (allow ? filterParts(allow, quizLocation) : study3SkimPieces), [allow, quizLocation]);
+
+  const quizPool = quizPoolSize(quizPart, allow);
   const quizMoveOptions = useMemo(() => quizMoveChoices(quizPool), [quizPool]);
 
   const misplacedLeft = useMemo(
@@ -461,7 +514,23 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     } catch {
       /* 무시 */
     }
+    try {
+      const saved = JSON.parse(localStorage.getItem(IMPORTANCE_KEY) ?? 'null') as unknown;
+      if (Array.isArray(saved)) setImportance(IMPORTANCE_LEVELS.filter((value) => saved.includes(value)));
+    } catch {
+      /* 무시 */
+    }
   }, []);
+
+  const toggleImportance = (value: Importance) => {
+    const next = IMPORTANCE_LEVELS.filter((item) => (item === value ? !importance.includes(item) : importance.includes(item)));
+    setImportance(next);
+    try {
+      localStorage.setItem(IMPORTANCE_KEY, JSON.stringify(next));
+    } catch {
+      /* 무시 */
+    }
+  };
 
   useEffect(() => {
     if (quizMoveChoice !== 'half' && !quizMoveOptions.includes(quizMoveChoice)) {
@@ -522,7 +591,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
   const startQuiz = () => {
     const moveCount = resolveMoveCount(quizMoveChoice, quizPool);
-    const { location, misplaced } = createRandomPlacement(moveCount, quizPart);
+    const { location, misplaced } = createRandomPlacement(moveCount, quizPart, allow);
     if (misplaced === 0) {
       setQuizDoneMsg('이 대분류에는 섞을 키워드가 없습니다.');
       return;
@@ -574,7 +643,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
   const startLevel3Quiz = (mode: Level3QuizMode) => {
     const count = resolveMoveCount(quizMoveChoice, quizPool);
-    const questions = buildLevel3Questions(mode, count, quizPart);
+    const questions = buildLevel3Questions(mode, count, quizPart, allow);
     if (questions.length === 0) {
       setQuizDoneMsg('출제할 키워드가 없습니다.');
       return;
@@ -656,6 +725,23 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
         })}
       </div>
 
+      <div role="group" aria-label="중요도" className="mt-2 flex w-fit flex-wrap items-center gap-x-3 gap-y-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[12.5px] text-slate-600">
+        <span>중요도</span>
+        {IMPORTANCE_LEVELS.map((value) => (
+          <label key={value} className="flex cursor-pointer items-center gap-1">
+            <input
+              type="checkbox"
+              checked={importance.includes(value)}
+              disabled={!!quizLocation || !!level3Quiz}
+              onChange={() => toggleImportance(value)}
+              className="accent-cyan-700"
+            />
+            <span className="font-semibold text-slate-700">{value}</span>
+            <span className="text-[11px] tabular-nums text-slate-400">{IMPORTANCE_COUNT[value]}</span>
+          </label>
+        ))}
+      </div>
+
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-slate-600">
         {level >= 2 && (
           <>
@@ -724,10 +810,10 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
             onChange={(event) => changeQuizPart(event.target.value || null)}
             className="max-w-[12rem] rounded border border-slate-300 bg-white px-1.5 py-1 text-[12.5px] text-slate-700 disabled:opacity-60"
           >
-            <option value="">전체({QUIZ_TOTAL}개)</option>
+            <option value="">전체({quizPoolSize(null, allow)}개)</option>
             {study3SkimPieces.map((part) => (
               <option key={part.title} value={part.title}>
-                {PART_SUBJECT[part.title] ?? part.title}({quizPoolSize(part.title)}개)
+                {PART_SUBJECT[part.title] ?? part.title}({quizPoolSize(part.title, allow)}개)
               </option>
             ))}
           </select>
@@ -813,9 +899,11 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
         ) : null}
       </div>
 
+      {shownParts.length === 0 && <p className="mt-3 rounded border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-600">중요도를 하나 이상 체크하면 해당 키워드가 나옵니다.</p>}
+
       {level === 1 && (
         <div className="mt-3 grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 30rem), 1fr))' }}>
-          {study3SkimPieces.map((part) => (
+          {shownParts.map((part) => (
             <article key={part.title} className={`flex flex-col overflow-hidden rounded border bg-white ${t.table}`}>
               <h2 className={`px-3 py-1.5 leading-6 ${t.groupHead} ${t.groupTitle}`}>
                 <PartName title={part.title} muted="text-slate-300" />
@@ -869,7 +957,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
       {level >= 2 && (
         <div className="mt-3 flex flex-col gap-3">
-          {study3SkimPieces.map((part) => (
+          {shownParts.map((part) => (
             <section key={part.title} className={`overflow-hidden rounded-md border ${notes && level >= 2 ? 'border-slate-300 bg-white' : `${level === 2 ? 'px-3 py-2' : 'px-3 py-3'} ${t.part}`}`}>
               <div className={`flex flex-wrap items-baseline justify-between gap-2 ${notes && level >= 2 ? 'border-b border-slate-300 bg-slate-300 px-3 py-2' : ''}`}>
                 <h2 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6 ${notes && level >= 2 ? 'text-[16px] font-bold text-slate-900' : t.partTitle}`}>
@@ -914,6 +1002,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                     perRow={perRow}
                     quizLocation={quizLocation}
                     onQuizPick={onQuizPick}
+                    allow={allow}
                   />
                 ))}
               </div>
