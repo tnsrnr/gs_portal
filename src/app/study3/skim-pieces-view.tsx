@@ -11,6 +11,8 @@ import { GptDataDialog } from './gpt-data';
 import { GptSecDialog } from './gpt-sec';
 import { GptNetDialog } from './gpt-net';
 import { GptSvcDialog } from './gpt-svc';
+import { GptPmDialog } from './gpt-pm';
+import { GptStDialog } from './gpt-st';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup } from './skim-pieces';
 import {
   buildChoiceSlots,
@@ -47,7 +49,7 @@ const LEVEL_OPTIONS: { value: Level; label: string; hint: string }[] = [
   { value: 3, label: '3레벨', hint: '뜻까지 전부' },];
 
 /** 3레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
-const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc'; title: string }> = {
+const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | 'pm' | 'st'; title: string }> = {
   '자료에 담는다': { id: 'ds', title: 'gpt 자료구조 흐름 설명' },
   '운영체제가 돌린다': { id: 'os', title: 'gpt 운영체제 흐름 설명' },
   '풀이 방법': { id: 'algo', title: 'gpt 알고리즘 흐름 설명' },
@@ -57,6 +59,8 @@ const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'dat
   지킨다: { id: 'sec', title: 'gpt 디지털시큐리티 흐름 설명' },
   '망으로 잇는다': { id: 'net', title: 'gpt 디지털네트워크 흐름 설명' },
   '서비스로 닿는다': { id: 'svc', title: 'gpt 디지털서비스 흐름 설명' },
+  '일을 끝낸다': { id: 'pm', title: 'gpt 프로젝트관리·소프트웨어 흐름 설명' },
+  '방향을 정한다': { id: 'st', title: 'gpt 경영전략 흐름 설명' },
 };
 
 /** 큰 갈래 이름만으로는 막연해서, 그 안에 뭐가 있는지 한 줄로 보여 준다. */
@@ -426,7 +430,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     correct: number;
     startedAt: Date;
   } | null>(null);
-  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | null>(null);
+  const [gtpOpen, setGtpOpen] = useState<'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | 'pm' | 'st' | null>(null);
 
   const quizPool = quizPoolSize(quizPart);
   const quizMoveOptions = useMemo(() => quizMoveChoices(quizPool), [quizPool]);
@@ -927,6 +931,8 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       {gtpOpen === 'sec' && notes && level === 3 && <GptSecDialog onClose={() => setGtpOpen(null)} />}
       {gtpOpen === 'net' && notes && level === 3 && <GptNetDialog onClose={() => setGtpOpen(null)} />}
       {gtpOpen === 'svc' && notes && level === 3 && <GptSvcDialog onClose={() => setGtpOpen(null)} />}
+      {gtpOpen === 'pm' && notes && level === 3 && <GptPmDialog onClose={() => setGtpOpen(null)} />}
+      {gtpOpen === 'st' && notes && level === 3 && <GptStDialog onClose={() => setGtpOpen(null)} />}
 
       {level3Quiz && (() => {
         const question = level3Quiz.questions[level3Quiz.index];
