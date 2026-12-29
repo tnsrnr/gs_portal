@@ -46,10 +46,11 @@ export type PiecesVariant = 'base' | 'notes';
 
 type Level = 1 | 2 | 3;
 
-const LEVEL_OPTIONS: { value: Level; label: string; hint: string }[] = [
-  { value: 1, label: '1레벨', hint: '칸 + 조각 이름' },
-  { value: 2, label: '2레벨', hint: '키워드까지' },
-  { value: 3, label: '3레벨', hint: '뜻까지 전부' },];
+const LEVEL_OPTIONS: { value: Level; label: string }[] = [
+  { value: 1, label: '1레벨' },
+  { value: 2, label: '2레벨' },
+  { value: 3, label: '3레벨' },
+];
 
 /** 3레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
 const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | 'pm' | 'st'; title: string }> = {
@@ -206,12 +207,18 @@ const QUIZ_PART_KEY = 'study3.pieces.quizPart';
 const IMPORTANCE_KEY = 'study3.pieces.importance';
 
 const IMPORTANCE_TONE: Record<Importance, string> = {
-  최상: 'text-red-600',
-  상: 'text-orange-600',
+  상: 'text-red-600',
   중: 'text-cyan-700',
   하: 'text-slate-400',
-  최하: 'text-slate-400',
 };
+
+/** 예전 5단계 저장값은 새 상·중·하로 옮긴다. */
+function readImportance(saved: unknown): Importance[] | null {
+  if (!Array.isArray(saved)) return null;
+  const legacy: Record<string, Importance> = { 최상: '상', 최하: '하' };
+  const picked = new Set(saved.map((value) => legacy[String(value)] ?? value));
+  return IMPORTANCE_LEVELS.filter((value) => picked.has(value));
+}
 
 /** 고른 중요도의 키워드만 남기고, 비게 된 조각·칸·대분류는 뺀다. */
 function filterParts(allow: KeywordFilter, location: Record<string, SlotKey> | null): SkimPiecePart[] {
@@ -516,7 +523,8 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     }
     try {
       const saved = JSON.parse(localStorage.getItem(IMPORTANCE_KEY) ?? 'null') as unknown;
-      if (Array.isArray(saved)) setImportance(IMPORTANCE_LEVELS.filter((value) => saved.includes(value)));
+      const next = readImportance(saved);
+      if (next) setImportance(next);
     } catch {
       /* 무시 */
     }
@@ -694,209 +702,210 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
   return (
     <section className="break-keep [overflow-wrap:anywhere]">
-      <div role="radiogroup" aria-label="보기 레벨" className="flex flex-wrap gap-2">
-        {LEVEL_OPTIONS.map((option) => {
-          const active = level === option.value;
-          return (
-            <label
-              key={option.value}
-              className="flex cursor-pointer items-center gap-1.5 rounded border px-2.5 py-1.5 text-[13px]"
-              style={{
-                borderColor: active ? '#0e7490' : '#cbd5e1',
-                background: active ? '#ecfeff' : '#ffffff',
-                color: active ? '#0e7490' : '#64748b',
-              }}
-            >
-              <input
-                type="radio"
-                name="piece-level"
-                value={option.value}
-                checked={active}
-                onChange={() => {
-                  setLevel(option.value);
-                  setLevel3Quiz(null);
-                }}
-                className="accent-cyan-700"
-              />
-              <span className="font-bold">{option.label}</span>
-              <span className="text-[12px] opacity-80">{option.hint}</span>
-            </label>
-          );
-        })}
-      </div>
-
-      <div role="group" aria-label="중요도" className="mt-2 flex w-fit flex-wrap items-center gap-x-3 gap-y-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[12.5px] text-slate-600">
-        <span>중요도</span>
-        {IMPORTANCE_LEVELS.map((value) => (
-          <label key={value} className="flex cursor-pointer items-center gap-1">
-            <input
-              type="checkbox"
-              checked={importance.includes(value)}
-              disabled={!!quizLocation || !!level3Quiz}
-              onChange={() => toggleImportance(value)}
-              className="accent-cyan-700"
-            />
-            <span className="font-semibold text-slate-700">{value}</span>
-            <span className="text-[11px] tabular-nums text-slate-400">{IMPORTANCE_COUNT[value]}</span>
-          </label>
-        ))}
-      </div>
-
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-slate-600">
-        {level >= 2 && (
-          <>
-            <label className="flex items-center gap-2">
-              조각 이름 폭
-              <input
-                type="range"
-                min={4}
-                max={12}
-                step={0.5}
-                value={widths.label}
-                onChange={(event) => changeWidths({ ...widths, label: Number(event.target.value) })}
-                className="w-28 accent-cyan-700"
-              />
-              <span className="w-10 tabular-nums">{widths.label}rem</span>
-            </label>
-            {level === 2 && (
-              <label className="flex items-center gap-2">
-                한 줄 키워드 수
+      <div className="rounded border border-slate-300 bg-white px-2 py-1.5 text-[12px] text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div role="radiogroup" aria-label="보기 레벨" className="flex items-center gap-1">
+            {LEVEL_OPTIONS.map((option) => {
+              const active = level === option.value;
+              return (
+                <label
+                  key={option.value}
+                  className="flex cursor-pointer items-center rounded px-1.5 py-0.5 font-bold"
+                  style={{
+                    background: active ? '#0e7490' : 'transparent',
+                    color: active ? '#ffffff' : '#64748b',
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="piece-level"
+                    value={option.value}
+                    checked={active}
+                    onChange={() => {
+                      setLevel(option.value);
+                      setLevel3Quiz(null);
+                    }}
+                    className="sr-only"
+                  />
+                  {option.label}
+                </label>
+              );
+            })}
+          </div>
+          <span className="hidden h-3.5 w-px bg-slate-200 sm:block" aria-hidden />
+          <div role="group" aria-label="중요도" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {IMPORTANCE_LEVELS.map((value) => (
+              <label key={value} className="flex cursor-pointer items-center gap-1">
                 <input
-                  type="range"
-                  min={1}
-                  max={10}
-                  step={1}
-                  value={perRow}
-                  onChange={(event) => changePerRow(Number(event.target.value))}
-                  className="w-28 accent-cyan-700"
+                  type="checkbox"
+                  checked={importance.includes(value)}
+                  disabled={!!quizLocation || !!level3Quiz}
+                  onChange={() => toggleImportance(value)}
+                  className="accent-cyan-700"
                 />
-                <span className="w-10 tabular-nums">{perRow}개</span>
+                <span className="font-semibold text-slate-700">{value}</span>
+                <span className="tabular-nums text-slate-400">{IMPORTANCE_COUNT[value]}</span>
               </label>
-            )}
-            {level >= 3 && (
-              <label className="flex items-center gap-2">
-                키워드 폭
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {level >= 2 && (
+            <>
+              <label className="flex items-center gap-1.5">
+                조각 폭
                 <input
                   type="range"
                   min={4}
-                  max={18}
+                  max={12}
                   step={0.5}
-                  value={widths.kw}
-                  onChange={(event) => changeWidths({ ...widths, kw: Number(event.target.value) })}
-                  className="w-28 accent-cyan-700"
+                  value={widths.label}
+                  onChange={(event) => changeWidths({ ...widths, label: Number(event.target.value) })}
+                  className="w-20 accent-cyan-700"
                 />
-                <span className="w-10 tabular-nums">{widths.kw}rem</span>
+                <span className="w-8 tabular-nums">{widths.label}</span>
               </label>
-            )}
+              {level === 2 && (
+                <label className="flex items-center gap-1.5">
+                  한 줄
+                  <input
+                    type="range"
+                    min={1}
+                    max={10}
+                    step={1}
+                    value={perRow}
+                    onChange={(event) => changePerRow(Number(event.target.value))}
+                    className="w-20 accent-cyan-700"
+                  />
+                  <span className="w-6 tabular-nums">{perRow}</span>
+                </label>
+              )}
+              {level >= 3 && (
+                <label className="flex items-center gap-1.5">
+                  키워드 폭
+                  <input
+                    type="range"
+                    min={4}
+                    max={18}
+                    step={0.5}
+                    value={widths.kw}
+                    onChange={(event) => changeWidths({ ...widths, kw: Number(event.target.value) })}
+                    className="w-20 accent-cyan-700"
+                  />
+                  <span className="w-8 tabular-nums">{widths.kw}</span>
+                </label>
+              )}
+              <button
+                type="button"
+                onClick={() => changeWidths(null)}
+                className="rounded border px-1.5 py-0.5 font-medium"
+                style={{
+                  borderColor: manual ? '#cbd5e1' : '#0e7490',
+                  background: manual ? '#ffffff' : '#0e7490',
+                  color: manual ? '#475569' : '#ffffff',
+                }}
+              >
+                자동
+              </button>
+            </>
+          )}
+          <label className="flex items-center gap-1">
+            <select
+              value={quizPart ?? ''}
+              disabled={!!quizLocation || !!level3Quiz}
+              onChange={(event) => changeQuizPart(event.target.value || null)}
+              aria-label="대분류"
+              className="max-w-[11rem] rounded border border-slate-300 bg-white px-1 py-0.5 text-[12px] text-slate-700 disabled:opacity-60"
+            >
+              <option value="">전체({quizPoolSize(null, allow)}개)</option>
+              {study3SkimPieces.map((part) => (
+                <option key={part.title} value={part.title}>
+                  {PART_SUBJECT[part.title] ?? part.title}({quizPoolSize(part.title, allow)}개)
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1">
+            <select
+              value={String(quizMoveChoice)}
+              disabled={!!quizLocation || !!level3Quiz}
+              onChange={(event) =>
+                changeQuizMove(event.target.value === 'half' ? 'half' : Number(event.target.value))
+              }
+              aria-label="랜덤 개수"
+              className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[12px] text-slate-700 disabled:opacity-60"
+            >
+              {quizMoveOptions.map((option) => (
+                <option key={String(option)} value={String(option)}>
+                  {quizMoveChoiceLabel(option, quizPool)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {level === 3 ? (
+            <>
+              <button
+                type="button"
+                onClick={() => startLevel3Quiz('definition')}
+                disabled={!!level3Quiz}
+                className="rounded border border-red-400 bg-red-50 px-1.5 py-0.5 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                title="뜻이 나오면 비슷한 키워드 2개 중 하나를 고릅니다"
+              >
+                뜻→키워드
+              </button>
+              <button
+                type="button"
+                onClick={() => startLevel3Quiz('keyword')}
+                disabled={!!level3Quiz}
+                className="rounded border border-red-400 bg-red-50 px-1.5 py-0.5 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                title="키워드가 나오면 비슷한 뜻 2개 중 하나를 고릅니다"
+              >
+                키워드→뜻
+              </button>
+            </>
+          ) : (
             <button
               type="button"
-              onClick={() => changeWidths(null)}
-              className="rounded border px-2 py-1 font-medium"
-              style={{
-                borderColor: manual ? '#cbd5e1' : '#0e7490',
-                background: manual ? '#ffffff' : '#0e7490',
-                color: manual ? '#475569' : '#ffffff',
+              onClick={startQuiz}
+              disabled={!!quizLocation}
+              className="rounded border border-red-400 bg-red-50 px-1.5 py-0.5 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
+              title={`${quizPart ? PART_SUBJECT[quizPart] ?? quizPart : '전체'} · ${quizMoveChoiceLabel(quizMoveChoice, quizPool)}`}
+            >
+              랜덤
+            </button>
+          )}
+          {level3Quiz && (
+            <button
+              type="button"
+              onClick={() => setLevel3Quiz(null)}
+              className="rounded border border-slate-300 px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-50"
+            >
+              퀴즈 취소
+            </button>
+          )}
+          {quizLocation && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuizLocation(null);
+                setQuizStartedAt(null);
+                setQuizPick(null);
+                setQuizDoneMsg(null);
               }}
+              className="rounded border border-slate-300 px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-50"
             >
-              자동(최적)
+              퀴즈 취소
             </button>
-          </>
-        )}
-        <label className="flex items-center gap-1.5">
-          대분류
-          <select
-            value={quizPart ?? ''}
-            disabled={!!quizLocation || !!level3Quiz}
-            onChange={(event) => changeQuizPart(event.target.value || null)}
-            className="max-w-[12rem] rounded border border-slate-300 bg-white px-1.5 py-1 text-[12.5px] text-slate-700 disabled:opacity-60"
-          >
-            <option value="">전체({quizPoolSize(null, allow)}개)</option>
-            {study3SkimPieces.map((part) => (
-              <option key={part.title} value={part.title}>
-                {PART_SUBJECT[part.title] ?? part.title}({quizPoolSize(part.title, allow)}개)
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-1.5">
-          랜덤 개수
-          <select
-            value={String(quizMoveChoice)}
-            disabled={!!quizLocation || !!level3Quiz}
-            onChange={(event) =>
-              changeQuizMove(event.target.value === 'half' ? 'half' : Number(event.target.value))
-            }
-            className="rounded border border-slate-300 bg-white px-1.5 py-1 text-[12.5px] text-slate-700 disabled:opacity-60"
-          >
-            {quizMoveOptions.map((option) => (
-              <option key={String(option)} value={String(option)}>
-                {quizMoveChoiceLabel(option, quizPool)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {level === 3 ? (
-          <>
-            <button
-              type="button"
-              onClick={() => startLevel3Quiz('definition')}
-              disabled={!!level3Quiz}
-              className="rounded border border-red-400 bg-red-50 px-2 py-1 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
-              title="뜻이 나오면 비슷한 키워드 2개 중 하나를 고릅니다"
-            >
-              랜덤 · 뜻 → 키워드
-            </button>
-            <button
-              type="button"
-              onClick={() => startLevel3Quiz('keyword')}
-              disabled={!!level3Quiz}
-              className="rounded border border-red-400 bg-red-50 px-2 py-1 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
-              title="키워드가 나오면 비슷한 뜻 2개 중 하나를 고릅니다"
-            >
-              랜덤 · 키워드 → 뜻
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={startQuiz}
-            disabled={!!quizLocation}
-            className="rounded border border-red-400 bg-red-50 px-2 py-1 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
-            title={`${quizPart ? PART_SUBJECT[quizPart] ?? quizPart : '전체'} · ${quizMoveChoiceLabel(quizMoveChoice, quizPool)}`}
-          >
-            랜덤
-          </button>
-        )}
-        {level3Quiz && (
-          <button
-            type="button"
-            onClick={() => setLevel3Quiz(null)}
-            className="rounded border border-slate-300 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50"
-          >
-            퀴즈 취소
-          </button>
-        )}
-        {quizLocation && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuizLocation(null);
-              setQuizStartedAt(null);
-              setQuizPick(null);
-              setQuizDoneMsg(null);
-            }}
-            className="rounded border border-slate-300 px-2 py-1 font-medium text-slate-600 hover:bg-slate-50"
-          >
-            퀴즈 취소
-          </button>
-        )}
-        {quizLocation && quizStartedAt ? (
-          <p className="tabular-nums font-medium text-red-600">
-            진행 {formatElapsed(quizElapsed)} · 남은 빨간 키워드 {misplacedLeft}개
-          </p>
-        ) : quizDoneMsg ? (
-          <p className="font-medium text-cyan-800">{quizDoneMsg}</p>
-        ) : null}
+          )}
+          {quizLocation && quizStartedAt ? (
+            <p className="tabular-nums font-medium text-red-600">
+              진행 {formatElapsed(quizElapsed)} · 남은 빨간 키워드 {misplacedLeft}개
+            </p>
+          ) : quizDoneMsg ? (
+            <p className="font-medium text-cyan-800">{quizDoneMsg}</p>
+          ) : null}
+        </div>
       </div>
 
       {shownParts.length === 0 && <p className="mt-3 rounded border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-600">중요도를 하나 이상 체크하면 해당 키워드가 나옵니다.</p>}
