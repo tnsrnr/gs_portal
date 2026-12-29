@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { level3Definition } from './definitions';
 import { CHUNK_NOTES, GROUP_NOTES, PART_NOTES } from './skim-notes';
 import { GtpDataStructureDialog } from './gtp-datastructure';
 import { GtpOsDialog } from './gtp-os';
@@ -44,14 +45,15 @@ import {
 /** 표 형태 한 가지. */
 export type PiecesVariant = 'base' | 'notes';
 
-type Level = 1 | 2;
+type Level = 1 | 2 | 3;
 
 const LEVEL_OPTIONS: { value: Level; label: string }[] = [
   { value: 1, label: '1레벨' },
   { value: 2, label: '2레벨' },
+  { value: 3, label: '3레벨' },
 ];
 
-/** 2레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
+/** 2·3레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
 const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | 'pm' | 'st'; title: string }> = {
   '자료에 담는다': { id: 'ds', title: 'gpt 자료구조 흐름 설명' },
   '운영체제가 돌린다': { id: 'os', title: 'gpt 운영체제 흐름 설명' },
@@ -109,19 +111,19 @@ const THEMES: Record<'base', Theme> = {
   /** 15번 원본 표 */
   base: {
     part: 'border-slate-400 bg-slate-50',
-    partTitle: 'text-[16px] font-bold text-slate-900',
-    partSub: 'text-[12px] text-slate-500',
-    partMeta: 'text-[12px] text-slate-500',
+    partTitle: 'font-bold text-slate-900',
+    partSub: 'text-slate-500',
+    partMeta: 'text-slate-500',
     table: 'border-slate-500',
     groupHead: 'bg-slate-700',
-    groupTitle: 'text-[15px] font-bold text-white',
-    groupMeta: 'text-[12px] text-slate-300',
+    groupTitle: 'font-bold text-white',
+    groupMeta: 'text-slate-300',
     rowDivide: 'divide-slate-400',
-    label: 'border-slate-400 bg-slate-200 text-[13.5px] font-bold text-slate-900',
+    label: 'border-slate-400 bg-slate-200 font-bold text-slate-900',
     kw3: 'text-[14px] font-semibold leading-7 text-slate-900',
     sep: 'text-slate-400',
-    kw: 'text-[13px] font-bold text-slate-900',
-    def: 'text-[13px] text-slate-600',
+    kw: 'font-bold text-slate-900',
+    def: 'text-slate-600',
     zebra: ['bg-white', 'bg-slate-50'],
     rowLine: 'divide-slate-200',
     hint: 'text-[13px] text-slate-500',
@@ -204,6 +206,10 @@ const DEFAULT_PER_ROW = 3;
 const QUIZ_MOVE_KEY = 'study3.pieces.quizMove';
 const QUIZ_PART_KEY = 'study3.pieces.quizPart';
 const IMPORTANCE_KEY = 'study3.pieces.importance';
+const FONT_KEY = 'study3.pieces.level3.fontPercent';
+const MIN_FONT = 80;
+const MAX_FONT = 150;
+const FONT_STEP = 5;
 
 const IMPORTANCE_TONE: Record<Importance, string> = {
   상: 'text-red-600',
@@ -255,6 +261,7 @@ function parseQuizMoveChoice(raw: string | null, poolSize: number): QuizMoveChoi
 function TableGroup({
   group,
   level,
+  textScale,
   variant,
   widths,
   perRow,
@@ -264,6 +271,7 @@ function TableGroup({
 }: {
   group: SkimPieceGroup;
   level: Level;
+  textScale: number;
   variant: PiecesVariant;
   widths: Widths;
   perRow: number;
@@ -273,12 +281,19 @@ function TableGroup({
 }) {
   const t = THEMES.base;
   const count = countLines(group.chunks);
+  // 좁은 화면에서도 폭 슬라이더에 따라 두 열의 비율이 바뀌도록 한다.
+  const columns = (width: number, remaining: number) => {
+    const first = level === 3 ? `min(${width}rem, ${(100 * width) / (width + remaining)}%)` : `${width}rem`;
+    return `${first} minmax(0,1fr)`;
+  };
+  const chunkColumns = columns(widths.label, 18);
+  const keywordColumns = columns(widths.kw, 12);
   /** 설명 버전에서는 조각 이름 밑에 조각 설명을 작은 글씨로 붙인다. */
   const showNote = variant === 'notes';
   /** 대분류보다 한 단계 가벼운 중분류 머리글. */
   const hierarchy = variant === 'notes';
   const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
-  /** 2레벨에서 조각 이름을 눌러, 그 조각 키워드를 괄호 풀이(영문 전체 이름)까지 펼친 조각. */
+  /** 2·3레벨에서 조각 이름을 눌러 괄호 풀이(영문 전체 이름)까지 펼친 조각. */
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const toggleExpanded = (head: string) =>
     setExpanded((prev) => {
@@ -304,36 +319,37 @@ function TableGroup({
         }`}
       >
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className={`leading-6 ${hierarchy ? 'text-[14px] font-semibold text-slate-900' : t.groupTitle}`}>{group.title}</span>
-          {variant === 'notes' && level === 2 && GROUP_NOTES[group.title] && (
-            <span className={`text-[10px] font-normal leading-[1.4] ${hierarchy ? 'text-slate-500' : 'text-slate-300'}`}>{GROUP_NOTES[group.title]}</span>
+          <span className={hierarchy ? 'font-semibold text-slate-900' : t.groupTitle} style={{ fontSize: (hierarchy ? 14 : 15) * textScale, lineHeight: `${24 * textScale}px` }}>{group.title}</span>
+          {variant === 'notes' && level >= 2 && GROUP_NOTES[group.title] && (
+            <span className="font-normal leading-[1.4] text-slate-500" style={{ fontSize: 10 * textScale }}>{GROUP_NOTES[group.title]}</span>
           )}
         </span>
         {level >= 2 && (
-          <span className={`font-medium ${hierarchy ? 'text-[11px] text-slate-500' : t.groupMeta}`}>
+          <span className={`font-medium ${hierarchy ? 'text-slate-500' : t.groupMeta}`} style={{ fontSize: (hierarchy ? 11 : 12) * textScale }}>
             {count} · {group.chunks.length}조각
           </span>
         )}
       </h3>
       <div className={`flex flex-1 flex-col divide-y ${t.rowDivide}`}>
         {group.chunks.map((chunk) => {
-          const full = level === 2 && expanded.has(chunk.title);
+          const full = level >= 2 && expanded.has(chunk.title);
           const level2Rows = level === 1 ? linesInChunk(group.title, chunk, quizLocation).filter((row) => !allow || allow(row.line.head)) : [];
           return (
           <div
             key={chunk.title}
             className="grid last:flex-1"
-            style={{ gridTemplateColumns: `${widths.label}rem minmax(0,1fr)` }}
+            style={{ gridTemplateColumns: chunkColumns }}
           >
             <div
-              className={`border-r px-2 leading-5 ${level === 1 ? 'py-1.5' : 'py-2'} ${
-                hierarchy ? 'border-slate-200 bg-slate-50 text-[13px] font-medium text-slate-600' : t.label
+              style={{ fontSize: (hierarchy ? 13 : 13.5) * textScale, lineHeight: `${20 * textScale}px` }}
+              className={`border-r px-2 ${level === 1 ? 'py-1.5' : 'py-2'} ${
+                hierarchy ? 'border-slate-200 bg-slate-50 font-medium text-slate-600' : t.label
               } ${
-                level === 2
+                level >= 2
                   ? 'cursor-pointer select-none hover:!bg-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-700'
                   : ''
               } ${full ? '!bg-cyan-100 hover:!bg-cyan-200' : ''}`}
-              {...(level === 2
+              {...(level >= 2
                 ? {
                     role: 'button',
                     tabIndex: 0,
@@ -351,7 +367,7 @@ function TableGroup({
             >
               {chunk.title}
               {showNote && CHUNK_NOTES[`${group.title}/${chunk.title}`] && (
-                <span className={`mt-0.5 block text-[10px] font-normal leading-[1.4] ${hierarchy ? 'text-slate-500' : 'text-slate-700'}`}>
+                <span className="mt-0.5 block font-normal leading-[1.4] text-slate-500" style={{ fontSize: 10 * textScale }}>
                   {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
                 </span>
               )}
@@ -388,7 +404,7 @@ function TableGroup({
                 </div>
               )}
               {level >= 2 && (
-                <ul className={`divide-y ${t.rowLine}`}>
+                <ul className={`divide-y ${t.rowLine}`} style={{ fontSize: (hierarchy ? 12.5 : 13) * textScale, lineHeight: `${20 * textScale}px` }}>
                   {chunk.lines.map((line, index) => {
                     /** 펼친 조각에서는 뜻 자리에 "(Business Strategy: 경영전략)" 같은 괄호 풀이가 대신 들어간다. */
                     const tail = full ? splitTail(line.topic) : '';
@@ -396,16 +412,18 @@ function TableGroup({
                     return (
                       <li
                         key={line.head}
-                        className={`grid gap-x-2.5 px-2.5 py-1.5 leading-5 ${t.zebra[index % 2]}`}
-                        style={{ gridTemplateColumns: `${widths.kw}rem minmax(0,1fr)` }}
+                        className={`grid gap-x-2.5 px-2.5 py-1.5 ${t.zebra[index % 2]}`}
+                        style={{ gridTemplateColumns: keywordColumns }}
                       >
                         <span>
-                          <span className={hierarchy ? 'text-[12.5px] font-bold text-slate-800' : t.kw}>{line.head}</span>
+                          <span className={hierarchy ? 'font-bold text-slate-800' : t.kw}>{line.head}</span>
                           {importance && (
-                            <span className={`ml-1 whitespace-nowrap text-[10px] font-normal ${IMPORTANCE_TONE[importance]}`}>({importance})</span>
+                            <span className={`ml-1 whitespace-nowrap font-normal ${IMPORTANCE_TONE[importance]}`} style={{ fontSize: 10 * textScale }}>({importance})</span>
                           )}
                         </span>
-                        <span className={hierarchy ? 'text-[12.5px] text-slate-600' : t.def}>{tail || line.definition}</span>
+                        <span className={hierarchy ? 'text-slate-600' : t.def}>
+                          {tail || (level === 3 ? level3Definition(line) : line.definition)}
+                        </span>
                       </li>
                     );
                   })}
@@ -454,6 +472,8 @@ function TableGroup({
 
 export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }) {
   const [level, setLevel] = useState<Level>(1);
+  const [fontPercent, setFontPercent] = useState(100);
+  const textScale = level === 3 ? fontPercent / 100 : 1;
   /** null이면 자동(내용에 맞춘 최적값). */
   const [manual, setManual] = useState<Widths | null>(null);
   const t = THEMES.base;
@@ -500,6 +520,12 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
   );
 
   useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(FONT_KEY));
+      if (saved >= MIN_FONT && saved <= MAX_FONT && saved % FONT_STEP === 0) setFontPercent(saved);
+    } catch {
+      /* 저장소를 사용할 수 없으면 기본 크기로 둔다. */
+    }
     try {
       const saved = JSON.parse(localStorage.getItem(WIDTH_KEY) ?? 'null') as Widths | null;
       if (saved && typeof saved.label === 'number' && typeof saved.kw === 'number') setManual(saved);
@@ -557,6 +583,16 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     }, 500);
     return () => window.clearInterval(tick);
   }, [quizStartedAt, quizLocation, misplacedLeft]);
+
+  const changeFont = (next: number) => {
+    const percent = clamp(next, MIN_FONT, MAX_FONT);
+    setFontPercent(percent);
+    try {
+      localStorage.setItem(FONT_KEY, String(percent));
+    } catch {
+      /* 저장하지 못해도 현재 화면에 적용한다. */
+    }
+  };
 
   const changePerRow = (next: number) => {
     setPerRow(next);
@@ -650,7 +686,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
   const startLevel3Quiz = (mode: Level3QuizMode) => {
     const count = resolveMoveCount(quizMoveChoice, quizPool);
-    const questions = buildLevel3Questions(mode, count, quizPart, allow);
+    const questions = buildLevel3Questions(mode, count, quizPart, allow, level === 3 ? level3Definition : undefined);
     if (questions.length === 0) {
       setQuizDoneMsg('출제할 키워드가 없습니다.');
       return;
@@ -731,6 +767,37 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               );
             })}
           </div>
+          {level === 3 && (
+            <div role="group" aria-label="글자 크기" className="inline-flex touch-manipulation items-stretch divide-x divide-slate-200 rounded border border-slate-300 text-slate-700">
+              <button
+                type="button"
+                aria-label="글자 크기 줄이기"
+                disabled={fontPercent === MIN_FONT}
+                onClick={() => changeFont(fontPercent - FONT_STEP)}
+                className="h-8 w-8 text-base font-semibold hover:bg-cyan-50 focus-visible:outline-cyan-700 disabled:text-slate-300 sm:h-6"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                aria-label={`글자 크기 ${fontPercent}%, 기본 크기로 재설정`}
+                title="기본 크기로 재설정"
+                onClick={() => changeFont(100)}
+                className="w-12 font-semibold tabular-nums hover:bg-cyan-50 focus-visible:outline-cyan-700"
+              >
+                {fontPercent}%
+              </button>
+              <button
+                type="button"
+                aria-label="글자 크기 키우기"
+                disabled={fontPercent === MAX_FONT}
+                onClick={() => changeFont(fontPercent + FONT_STEP)}
+                className="h-8 w-8 text-base font-semibold hover:bg-cyan-50 focus-visible:outline-cyan-700 disabled:text-slate-300 sm:h-6"
+              >
+                +
+              </button>
+            </div>
+          )}
           <span className="hidden h-3.5 w-px bg-slate-200 sm:block" aria-hidden />
           <div role="group" aria-label="중요도" className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {IMPORTANCE_LEVELS.map((value) => (
@@ -842,7 +909,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               ))}
             </select>
           </label>
-          {level === 2 ? (
+          {level >= 2 ? (
             <>
               <button
                 type="button"
@@ -913,22 +980,22 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
           {shownParts.map((part) => (
             <section key={part.title} className={`overflow-hidden rounded-md border ${notes ? 'border-slate-300 bg-white' : `${level === 1 ? 'px-3 py-2' : 'px-3 py-3'} ${t.part}`}`}>
               <div className={`flex flex-wrap items-baseline justify-between gap-2 ${notes ? 'border-b border-slate-300 bg-slate-300 px-3 py-2' : ''}`}>
-                <h2 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6 ${notes ? 'text-[16px] font-bold text-slate-900' : t.partTitle}`}>
+                <h2 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 ${notes ? 'font-bold text-slate-900' : t.partTitle}`} style={{ fontSize: 16 * textScale, lineHeight: 1.5 }}>
                   <PartName title={part.title} muted={notes ? 'text-slate-600' : undefined} />
-                  {notes && level === 2 && PART_NOTES[part.title] ? (
-                    <span className="text-[11px] font-normal leading-[1.4] text-slate-600">{PART_NOTES[part.title]}</span>
+                  {notes && level >= 2 && PART_NOTES[part.title] ? (
+                    <span className="font-normal leading-[1.4] text-slate-600" style={{ fontSize: 11 * textScale }}>{PART_NOTES[part.title]}</span>
                   ) : (
                     level >= 2 && PART_SUBTITLE[part.title] && (
-                      <span className={`font-normal ${notes ? 'text-[12px] text-slate-600' : t.partSub}`}>{PART_SUBTITLE[part.title]}</span>
+                      <span className={`font-normal ${notes ? 'text-slate-600' : t.partSub}`} style={{ fontSize: 12 * textScale }}>{PART_SUBTITLE[part.title]}</span>
                     )
                   )}
                 </h2>
                 {level >= 2 && (
                   <span className="ml-auto flex shrink-0 items-center gap-2">
-                    <span className={notes ? 'text-[12px] text-slate-600' : t.partMeta}>
+                    <span className={notes ? 'text-slate-600' : t.partMeta} style={{ fontSize: 12 * textScale }}>
                       {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
                     </span>
-                    {notes && level === 2 && GPT_DIALOG[part.title] && (
+                    {notes && GPT_DIALOG[part.title] && (
                       <button
                         type="button"
                         onClick={() => setGtpOpen(GPT_DIALOG[part.title].id)}
@@ -947,9 +1014,10 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               >
                 {part.groups.map((group) => (
                   <TableGroup
-                    key={group.title}
+                    key={`${level}:${group.title}`}
                     group={group}
                     level={level}
+                    textScale={textScale}
                     variant={variant}
                     widths={widths}
                     perRow={perRow}
@@ -963,17 +1031,21 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
           ))}
         </div>
 
-      {gtpOpen === 'ds' && notes && level === 2 && <GtpDataStructureDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'os' && notes && level === 2 && <GtpOsDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'algo' && notes && level === 2 && <GptAlgoDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'ca' && notes && level === 2 && <GptCaDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'ai' && notes && level === 2 && <GptAiDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'data' && notes && level === 2 && <GptDataDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'sec' && notes && level === 2 && <GptSecDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'net' && notes && level === 2 && <GptNetDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'svc' && notes && level === 2 && <GptSvcDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'pm' && notes && level === 2 && <GptPmDialog onClose={() => setGtpOpen(null)} />}
-      {gtpOpen === 'st' && notes && level === 2 && <GptStDialog onClose={() => setGtpOpen(null)} />}
+      {notes && level >= 2 && gtpOpen && (
+        <>
+          {gtpOpen === 'ds' && <GtpDataStructureDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'os' && <GtpOsDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'algo' && <GptAlgoDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'ca' && <GptCaDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'ai' && <GptAiDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'data' && <GptDataDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'sec' && <GptSecDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'net' && <GptNetDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'svc' && <GptSvcDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'pm' && <GptPmDialog onClose={() => setGtpOpen(null)} />}
+          {gtpOpen === 'st' && <GptStDialog onClose={() => setGtpOpen(null)} />}
+        </>
+      )}
 
       {level3Quiz && (() => {
         const question = level3Quiz.questions[level3Quiz.index];
@@ -984,7 +1056,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               role="dialog"
               aria-modal="true"
               aria-label={level3Quiz.mode === 'definition' ? '뜻에 맞는 키워드 선택' : '키워드에 맞는 뜻 선택'}
-              className="w-full max-w-lg rounded-lg border border-slate-300 bg-white p-4 shadow-xl"
+              className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-slate-300 bg-white p-4 shadow-xl"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -1008,7 +1080,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                   ×
                 </button>
               </div>
-              <h4 className={`mt-3 font-bold leading-6 text-slate-900 ${level3Quiz.mode === 'definition' ? 'text-[15px]' : 'text-[18px]'}`}>
+              <h4 className="mt-3 font-bold text-slate-900" style={{ fontSize: (level3Quiz.mode === 'definition' ? 15 : 18) * textScale, lineHeight: `${24 * textScale}px` }}>
                 {question.prompt}
               </h4>
               <ul className="mt-3 space-y-2">
@@ -1029,7 +1101,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                           <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[12px] font-bold text-slate-700">
                             {index + 1}
                           </span>
-                          <span className="min-w-0 break-keep text-[14px] leading-6 text-slate-800">{choice.text}</span>
+                          <span className="min-w-0 break-keep text-slate-800" style={{ fontSize: 14 * textScale, lineHeight: `${24 * textScale}px` }}>{choice.text}</span>
                         </span>
                       </button>
                     </li>

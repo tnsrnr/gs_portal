@@ -331,7 +331,7 @@ export function findKeyword(id: string): QuizKeyword | undefined {
   return CATALOG.keywords.find((kw) => kw.id === id);
 }
 
-/** 3레벨 랜덤: 뜻을 보고 키워드를 고르거나, 키워드를 보고 뜻을 고른다. */
+/** 2·3레벨 랜덤: 뜻을 보고 키워드를 고르거나, 키워드를 보고 뜻을 고른다. */
 export type Level3QuizMode = 'definition' | 'keyword';
 
 export type Level3Question = {
@@ -365,7 +365,9 @@ function textSimilarity(a: string, b: string) {
   const right = bigrams(b);
   if (left.size === 0 || right.size === 0) return 0;
   let shared = 0;
-  for (const gram of left) if (right.has(gram)) shared += 1;
+  left.forEach((gram) => {
+    if (right.has(gram)) shared += 1;
+  });
   return (2 * shared) / (left.size + right.size);
 }
 
@@ -403,6 +405,7 @@ export function buildLevel3Questions(
   count: number,
   partTitle: string | null = null,
   allow?: KeywordFilter,
+  definitionOf: (keyword: QuizKeyword) => string = (keyword) => keyword.definition,
 ): Level3Question[] {
   const pool = (partTitle ? CATALOG.keywords.filter((kw) => kw.homePart === partTitle) : CATALOG.keywords).filter(
     (kw) => kw.head.trim() && kw.definition.trim() && (!allow || allow(kw.head)),
@@ -412,12 +415,13 @@ export function buildLevel3Questions(
   for (const answer of chosen) {
     const wrong = pickDistractor(answer, mode);
     if (!wrong) continue;
-    const answerText = mode === 'definition' ? answer.head : answer.definition;
-    const wrongText = mode === 'definition' ? wrong.head : wrong.definition;
+    // 비슷한 오답을 고르는 기준은 유지하고, 문제와 보기에는 현재 레벨의 뜻을 쓴다.
+    const answerText = mode === 'definition' ? answer.head : definitionOf(answer);
+    const wrongText = mode === 'definition' ? wrong.head : definitionOf(wrong);
     questions.push({
       id: answer.id,
       mode,
-      prompt: mode === 'definition' ? answer.definition : answer.head,
+      prompt: mode === 'definition' ? definitionOf(answer) : answer.head,
       choices: shuffle([
         { id: answer.id, text: answerText },
         { id: wrong.id, text: wrongText },
