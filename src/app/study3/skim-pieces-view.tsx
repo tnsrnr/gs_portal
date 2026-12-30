@@ -16,6 +16,7 @@ import { GptSvcDialog } from './gpt-svc';
 import { GptPmDialog } from './gpt-pm';
 import { GptStDialog } from './gpt-st';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup, type SkimPiecePart } from './skim-pieces';
+import type { SkimLine } from './skim';
 import { IMPORTANCE_COUNT, IMPORTANCE_LEVELS, importanceOf, type Importance } from './keyword-importance';
 import {
   buildChoiceSlots,
@@ -45,12 +46,13 @@ import {
 
 export type PiecesVariant = 'base' | 'notes';
 
-type Level = 1 | 2 | 3;
+type Level = 1 | 2 | 3 | 4;
 
 const LEVEL_OPTIONS: { value: Level; label: string }[] = [
   { value: 1, label: '1레벨' },
   { value: 2, label: '2레벨' },
   { value: 3, label: '3레벨' },
+  { value: 4, label: '4레벨' },
 ];
 
 /** 2레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
@@ -414,7 +416,7 @@ function RoadmapGroup({
   onQuizPick: (id: string) => void;
   allow?: KeywordFilter;
 }) {
-  const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
+  const [picked, setPicked] = useState<{ chunkTitle: string; head: string; topic: string; definition: string } | null>(null);
   useEffect(() => {
     if (!picked) return;
     const onKey = (event: KeyboardEvent) => {
@@ -448,16 +450,18 @@ function RoadmapGroup({
               <ul className="space-y-0.5 px-2 py-1">
                 {items.map(({ kw, line, misplaced }) => {
                   const importance = importanceOf(line.head);
+                  const tail = splitTail(line.topic);
                   return (
                     <li key={kw.id} className="text-[12px] leading-5">
                       <button
                         type="button"
-                        onClick={() => misplaced ? onQuizPick(kw.id) : setPicked({ chunkTitle: chunk.title, head: line.head, definition: level3Definition(line) })}
+                        onClick={() => misplaced ? onQuizPick(kw.id) : setPicked({ chunkTitle: chunk.title, head: line.head, topic: line.topic, definition: level3Definition(line) })}
                         className={`max-w-full rounded-sm text-left hover:underline focus-visible:outline-cyan-700 ${
                           misplaced ? 'font-bold text-red-600 hover:bg-red-50' : 'font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-800'
                         }`}
                       >
                         {line.head}
+                        {tail && <span className="ml-1 font-normal text-slate-500">{tail}</span>}
                       </button>
                       {importance && (
                         <span className={`ml-1 whitespace-nowrap font-normal ${IMPORTANCE_TONE[importance]}`}>({importance})</span>
@@ -487,7 +491,10 @@ function RoadmapGroup({
                 <p className="text-[12px] text-slate-500">
                   {group.title} · {picked.chunkTitle}
                 </p>
-                <h4 className="mt-0.5 text-[17px] font-bold text-slate-900">{picked.head}</h4>
+                <h4 className="mt-0.5 text-[17px] font-bold text-slate-900">
+                  {picked.head}
+                  {splitTail(picked.topic) && <span className="ml-1.5 text-[13px] font-normal text-slate-600">{splitTail(picked.topic)}</span>}
+                </h4>
               </div>
               <button
                 type="button"
@@ -505,6 +512,89 @@ function RoadmapGroup({
     </RoadmapCard>
   );
 }
+
+/** 4레벨은 샘플 E 배치로 모든 키워드를 보여 준다. */
+function Level4Group({ group, textScale }: { group: SkimPieceGroup; textScale: number }) {
+  const count = countLines(group.chunks);
+  const titleOf = (line: SkimLine) => {
+    const tail = splitTail(line.topic);
+    return tail ? `${line.head} ${tail}` : line.head;
+  };
+
+  return (
+    <article className="flex flex-col overflow-hidden rounded border border-slate-300 bg-white">
+      <h3 className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-b border-slate-300 bg-slate-200 px-3 py-2">
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="font-semibold text-slate-900" style={{ fontSize: 14 * textScale, lineHeight: `${24 * textScale}px` }}>{group.title}</span>
+          {GROUP_NOTES[group.title] && (
+            <span className="font-normal leading-[1.4] text-slate-500" style={{ fontSize: 10 * textScale }}>{GROUP_NOTES[group.title]}</span>
+          )}
+        </span>
+        <span className="font-medium text-slate-500" style={{ fontSize: 11 * textScale }}>
+          {count} · {group.chunks.length}조각
+        </span>
+      </h3>
+      <div className="flex flex-col divide-y divide-slate-200">
+        {group.chunks.map((chunk) => (
+          <section key={chunk.title}>
+            <div className="border-b border-slate-100 bg-slate-50 px-3 py-1.5">
+              <p className="font-medium text-slate-600" style={{ fontSize: 13 * textScale, lineHeight: 1.4 }}>{chunk.title}</p>
+              {CHUNK_NOTES[`${group.title}/${chunk.title}`] && (
+                <p className="mt-0.5 font-normal leading-[1.4] text-slate-500" style={{ fontSize: 10 * textScale }}>
+                  {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
+                </p>
+              )}
+            </div>
+            <ul className="divide-y divide-slate-200">
+              {byImportance(chunk.lines, (line) => line.head).map((line) => {
+                const importance = importanceOf(line.head);
+                const relatedTags = line.related.split(',').map((tag) => tag.trim()).filter(Boolean);
+                return (
+                  <li key={line.head} className="px-3 py-2.5">
+                    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-bold text-slate-900" style={{ fontSize: 14 * textScale }}>
+                      <span>
+                        {titleOf(line)}
+                        {importance && (
+                          <span className={`ml-1 whitespace-nowrap font-normal ${IMPORTANCE_TONE[importance]}`} style={{ fontSize: 10 * textScale }}>
+                            ({importance})
+                          </span>
+                        )}
+                      </span>
+                      {relatedTags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full bg-slate-100 px-1.5 py-0.5 font-normal text-slate-600"
+                          style={{ fontSize: 11 * textScale, lineHeight: 1.4 }}
+                        >
+                          ({tag})
+                        </span>
+                      ))}
+                    </p>
+                    <div className="mt-1 flex gap-1.5">
+                      <span className="shrink-0 font-semibold text-slate-400" style={{ fontSize: 12.5 * textScale, lineHeight: 1.45 }} aria-hidden>
+                        →
+                      </span>
+                      <p className="min-w-0 leading-[1.45] text-slate-700" style={{ fontSize: 12.5 * textScale }}>
+                        {level3Definition(line)}
+                      </p>
+                    </div>
+                    {line.why && (
+                      <p className="mt-1.5 flex gap-3 pl-[1.15rem] leading-[1.45] text-slate-500" style={{ fontSize: 11.5 * textScale }}>
+                        <span className="shrink-0 font-semibold text-slate-600">필요성:</span>
+                        <span>{line.why}</span>
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </article>
+  );
+}
+
 
 export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }) {
   const [level, setLevel] = useState<Level>(1);
@@ -836,7 +926,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
         </div>
 
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          {level >= 2 && (
+          {(level === 2 || level === 3) && (
             <>
               <label className="flex items-center gap-1.5">
                 조각 폭
@@ -1026,9 +1116,11 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               </div>
               <div
                 className={`mt-3 grid gap-2.5 ${notes ? 'px-3 pb-3' : ''}`}
-                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 38rem), 1fr))' }}
+                style={{ gridTemplateColumns: level === 4 ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(min(100%, 38rem), 1fr))' }}
               >
-                {part.groups.map((group) => (
+                {part.groups.map((group) => level === 4 ? (
+                  <Level4Group key={`${level}:${group.title}`} group={group} textScale={textScale} />
+                ) : (
                   <TableGroup
                     key={`${level}:${group.title}`}
                     group={group}
