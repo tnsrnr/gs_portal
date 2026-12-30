@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { level3Definition } from './definitions';
-import { RoadmapCard, roadmapGrid, RoadmapHeading, roadmapTones } from './roadmap-card';
+import { RoadmapCard, RoadmapHeading, roadmapTones } from './roadmap-card';
 import { CHUNK_NOTES, GROUP_NOTES, PART_NOTES } from './skim-notes';
 import { GtpDataStructureDialog } from './gtp-datastructure';
 import { GtpOsDialog } from './gtp-os';
@@ -46,13 +46,12 @@ import {
 
 export type PiecesVariant = 'base' | 'notes';
 
-type Level = 1 | 2 | 3 | 4;
+type Level = 1 | 2 | 3;
 
 const LEVEL_OPTIONS: { value: Level; label: string }[] = [
   { value: 1, label: '1레벨' },
   { value: 2, label: '2레벨' },
   { value: 3, label: '3레벨' },
-  { value: 4, label: '4레벨' },
 ];
 
 /** 2레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
@@ -198,11 +197,17 @@ function autoWidths(): Widths {
 }
 
 const AUTO_WIDTHS = autoWidths();
-const WIDTH_KEY = 'study3.pieces.widths';
 const QUIZ_MOVE_KEY = 'study3.pieces.quizMove';
 const QUIZ_PART_KEY = 'study3.pieces.quizPart';
 const IMPORTANCE_KEY = 'study3.pieces.importance';
 const FONT_KEY = 'study3.pieces.level3.fontPercent';
+const LEVEL1_COLUMNS_KEY = 'study3.pieces.level1.columns';
+type Level1Columns = 1 | 2 | 3;
+const LEVEL1_GRID: Record<Level1Columns, string> = {
+  1: 'grid grid-cols-1 gap-2',
+  2: 'grid grid-cols-2 gap-2',
+  3: 'grid grid-cols-3 gap-2',
+};
 const MIN_FONT = 80;
 const MAX_FONT = 150;
 const FONT_STEP = 5;
@@ -513,8 +518,8 @@ function RoadmapGroup({
   );
 }
 
-/** 4레벨은 샘플 E 배치로 모든 키워드를 보여 준다. */
-function Level4Group({ group, textScale }: { group: SkimPieceGroup; textScale: number }) {
+/** 3레벨은 키워드 제목, 관련 칩, 설명, 필요성을 카드형으로 보여 준다. */
+function Level3Group({ group, textScale }: { group: SkimPieceGroup; textScale: number }) {
   const count = countLines(group.chunks);
   const titleOf = (line: SkimLine) => {
     const tail = splitTail(line.topic);
@@ -525,9 +530,9 @@ function Level4Group({ group, textScale }: { group: SkimPieceGroup; textScale: n
     <article className="flex flex-col overflow-hidden rounded border border-slate-300 bg-white">
       <h3 className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-b border-slate-300 bg-slate-200 px-3 py-2">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="font-semibold text-slate-900" style={{ fontSize: 14 * textScale, lineHeight: `${24 * textScale}px` }}>{group.title}</span>
+          <span className="font-semibold text-slate-900" style={{ fontSize: 15 * textScale, lineHeight: `${24 * textScale}px` }}>{group.title}</span>
           {GROUP_NOTES[group.title] && (
-            <span className="font-normal leading-[1.4] text-slate-500" style={{ fontSize: 10 * textScale }}>{GROUP_NOTES[group.title]}</span>
+            <span className="font-normal leading-[1.45] text-slate-600" style={{ fontSize: 12.5 * textScale }}>{GROUP_NOTES[group.title]}</span>
           )}
         </span>
         <span className="font-medium text-slate-500" style={{ fontSize: 11 * textScale }}>
@@ -538,12 +543,14 @@ function Level4Group({ group, textScale }: { group: SkimPieceGroup; textScale: n
         {group.chunks.map((chunk) => (
           <section key={chunk.title}>
             <div className="border-b border-slate-100 bg-slate-50 px-3 py-1.5">
-              <p className="font-medium text-slate-600" style={{ fontSize: 13 * textScale, lineHeight: 1.4 }}>{chunk.title}</p>
-              {CHUNK_NOTES[`${group.title}/${chunk.title}`] && (
-                <p className="mt-0.5 font-normal leading-[1.4] text-slate-500" style={{ fontSize: 10 * textScale }}>
-                  {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
-                </p>
-              )}
+              <p className="flex flex-wrap items-baseline gap-x-1.5 leading-[1.45]">
+                <span className="font-semibold text-slate-800" style={{ fontSize: 14 * textScale }}>{chunk.title}</span>
+                {CHUNK_NOTES[`${group.title}/${chunk.title}`] && (
+                  <span className="font-normal text-slate-600" style={{ fontSize: 13 * textScale }}>
+                    : {CHUNK_NOTES[`${group.title}/${chunk.title}`]}
+                  </span>
+                )}
+              </p>
             </div>
             <ul className="divide-y divide-slate-200">
               {byImportance(chunk.lines, (line) => line.head).map((line) => {
@@ -599,12 +606,12 @@ function Level4Group({ group, textScale }: { group: SkimPieceGroup; textScale: n
 export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }) {
   const [level, setLevel] = useState<Level>(1);
   const [fontPercent, setFontPercent] = useState(100);
+  const [level1Columns, setLevel1Columns] = useState<Level1Columns>(3);
   const textScale = level >= 2 ? fontPercent / 100 : 1;
-  /** null이면 자동(내용에 맞춘 최적값). */
-  const [manual, setManual] = useState<Widths | null>(null);
   const t = THEMES.base;
   const notes = variant === 'notes';
-  const widths = manual ?? AUTO_WIDTHS;
+  const widths = AUTO_WIDTHS;
+  const [quizSetup, setQuizSetup] = useState(false);
   const [quizLocation, setQuizLocation] = useState<Record<string, SlotKey> | null>(null);
   const [quizStartedAt, setQuizStartedAt] = useState<Date | null>(null);
   const [quizElapsed, setQuizElapsed] = useState(0);
@@ -651,12 +658,6 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       /* 저장소를 사용할 수 없으면 기본 크기로 둔다. */
     }
     try {
-      const saved = JSON.parse(localStorage.getItem(WIDTH_KEY) ?? 'null') as Widths | null;
-      if (saved && typeof saved.label === 'number' && typeof saved.kw === 'number') setManual(saved);
-    } catch {
-      /* 저장값이 깨져 있으면 자동으로 둔다. */
-    }
-    try {
       const part = localStorage.getItem(QUIZ_PART_KEY);
       const nextPart = part && PART_SUBJECT[part] ? part : null;
       setQuizPart(nextPart);
@@ -671,7 +672,22 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     } catch {
       /* 무시 */
     }
+    try {
+      const saved = Number(localStorage.getItem(LEVEL1_COLUMNS_KEY));
+      if (saved === 1 || saved === 2 || saved === 3) setLevel1Columns(saved);
+    } catch {
+      /* 무시 */
+    }
   }, []);
+
+  const changeLevel1Columns = (next: Level1Columns) => {
+    setLevel1Columns(next);
+    try {
+      localStorage.setItem(LEVEL1_COLUMNS_KEY, String(next));
+    } catch {
+      /* 저장하지 못해도 현재 화면에 적용한다. */
+    }
+  };
 
   const toggleImportance = (value: Importance) => {
     const next = IMPORTANCE_LEVELS.filter((item) => (item === value ? !importance.includes(item) : importance.includes(item)));
@@ -709,16 +725,6 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       localStorage.setItem(FONT_KEY, String(percent));
     } catch {
       /* 저장하지 못해도 현재 화면에 적용한다. */
-    }
-  };
-
-  const changeWidths = (next: Widths | null) => {
-    setManual(next);
-    try {
-      if (next) localStorage.setItem(WIDTH_KEY, JSON.stringify(next));
-      else localStorage.removeItem(WIDTH_KEY);
-    } catch {
-      /* 저장 실패는 무시한다. */
     }
   };
 
@@ -803,6 +809,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
     setQuizLocation(null);
     setQuizPick(null);
     setQuizDoneMsg(null);
+    setQuizSetup(false);
     setLevel3Quiz({
       mode,
       questions,
@@ -847,7 +854,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
   return (
     <section className="break-keep [overflow-wrap:anywhere]">
       <div className="rounded border border-slate-300 bg-white px-2 py-1.5 text-[12px] text-slate-600">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <div role="radiogroup" aria-label="보기 레벨" className="flex items-center gap-1">
             {LEVEL_OPTIONS.map((option) => {
               const active = level === option.value;
@@ -868,6 +875,12 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                     onChange={() => {
                       setLevel(option.value);
                       setLevel3Quiz(null);
+                      if (option.value === 1) {
+                        setQuizLocation(null);
+                        setQuizStartedAt(null);
+                        setQuizPick(null);
+                        setQuizDoneMsg(null);
+                      }
                     }}
                     className="sr-only"
                   />
@@ -907,6 +920,33 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               </button>
             </div>
           )}
+          {level === 1 && (
+            <div role="radiogroup" aria-label="한 줄 상자 수" className="flex items-center gap-1">
+              {([1, 2, 3] as const).map((count) => {
+                const active = level1Columns === count;
+                return (
+                  <label
+                    key={count}
+                    className="flex cursor-pointer items-center rounded px-1.5 py-0.5 font-bold"
+                    style={{
+                      background: active ? '#0e7490' : 'transparent',
+                      color: active ? '#ffffff' : '#64748b',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="level1-columns"
+                      value={count}
+                      checked={active}
+                      onChange={() => changeLevel1Columns(count)}
+                      className="sr-only"
+                    />
+                    {count}개
+                  </label>
+                );
+              })}
+            </div>
+          )}
           <span className="hidden h-3.5 w-px bg-slate-200 sm:block" aria-hidden />
           <div role="group" aria-label="중요도" className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {IMPORTANCE_LEVELS.map((value) => (
@@ -923,146 +963,49 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               </label>
             ))}
           </div>
-        </div>
-
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          {(level === 2 || level === 3) && (
-            <>
-              <label className="flex items-center gap-1.5">
-                조각 폭
-                <input
-                  type="range"
-                  min={4}
-                  max={12}
-                  step={0.5}
-                  value={widths.label}
-                  onChange={(event) => changeWidths({ ...widths, label: Number(event.target.value) })}
-                  className="w-20 accent-cyan-700"
-                />
-                <span className="w-8 tabular-nums">{widths.label}</span>
-              </label>
-              <label className="flex items-center gap-1.5">
-                키워드 폭
-                <input
-                  type="range"
-                  min={4}
-                  max={18}
-                  step={0.5}
-                  value={widths.kw}
-                  onChange={(event) => changeWidths({ ...widths, kw: Number(event.target.value) })}
-                  className="w-20 accent-cyan-700"
-                />
-                <span className="w-8 tabular-nums">{widths.kw}</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => changeWidths(null)}
-                className="rounded border px-1.5 py-0.5 font-medium"
-                style={{
-                  borderColor: manual ? '#cbd5e1' : '#0e7490',
-                  background: manual ? '#ffffff' : '#0e7490',
-                  color: manual ? '#475569' : '#ffffff',
-                }}
-              >
-                자동
-              </button>
-            </>
-          )}
-          <label className="flex items-center gap-1">
-            <select
-              value={quizPart ?? ''}
-              disabled={!!quizLocation || !!level3Quiz}
-              onChange={(event) => changeQuizPart(event.target.value || null)}
-              aria-label="대분류"
-              className="max-w-[11rem] rounded border border-slate-300 bg-white px-1 py-0.5 text-[12px] text-slate-700 disabled:opacity-60"
-            >
-              <option value="">전체({quizPoolSize(null, allow)}개)</option>
-              {study3SkimPieces.map((part) => (
-                <option key={part.title} value={part.title}>
-                  {PART_SUBJECT[part.title] ?? part.title}({quizPoolSize(part.title, allow)}개)
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-1">
-            <select
-              value={String(quizMoveChoice)}
-              disabled={!!quizLocation || !!level3Quiz}
-              onChange={(event) =>
-                changeQuizMove(event.target.value === 'half' ? 'half' : Number(event.target.value))
-              }
-              aria-label="랜덤 개수"
-              className="rounded border border-slate-300 bg-white px-1 py-0.5 text-[12px] text-slate-700 disabled:opacity-60"
-            >
-              {quizMoveOptions.map((option) => (
-                <option key={String(option)} value={String(option)}>
-                  {quizMoveChoiceLabel(option, quizPool)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {level >= 2 ? (
+          {level >= 2 && (
             <>
               <button
                 type="button"
-                onClick={() => startLevel3Quiz('definition')}
+                onClick={() => setQuizSetup(true)}
                 disabled={!!level3Quiz}
                 className="rounded border border-red-400 bg-red-50 px-1.5 py-0.5 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
-                title="뜻이 나오면 비슷한 키워드 2개 중 하나를 고릅니다"
+                title="대분류와 개수를 고른 뒤, 뜻이 나오면 비슷한 키워드 2개 중 하나를 고릅니다"
               >
                 뜻→키워드
               </button>
-              <button
-                type="button"
-                onClick={() => startLevel3Quiz('keyword')}
-                disabled={!!level3Quiz}
-                className="rounded border border-red-400 bg-red-50 px-1.5 py-0.5 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
-                title="키워드가 나오면 비슷한 뜻 2개 중 하나를 고릅니다"
-              >
-                키워드→뜻
-              </button>
+              {level3Quiz && (
+                <button
+                  type="button"
+                  onClick={() => setLevel3Quiz(null)}
+                  className="rounded border border-slate-300 px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  퀴즈 취소
+                </button>
+              )}
+              {quizLocation && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuizLocation(null);
+                    setQuizStartedAt(null);
+                    setQuizPick(null);
+                    setQuizDoneMsg(null);
+                  }}
+                  className="rounded border border-slate-300 px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-50"
+                >
+                  퀴즈 취소
+                </button>
+              )}
+              {quizLocation && quizStartedAt ? (
+                <p className="tabular-nums font-medium text-red-600">
+                  진행 {formatElapsed(quizElapsed)} · 남은 빨간 키워드 {misplacedLeft}개
+                </p>
+              ) : quizDoneMsg ? (
+                <p className="font-medium text-cyan-800">{quizDoneMsg}</p>
+              ) : null}
             </>
-          ) : (
-            <button
-              type="button"
-              onClick={startQuiz}
-              disabled={!!quizLocation}
-              className="rounded border border-red-400 bg-red-50 px-1.5 py-0.5 font-bold text-red-700 hover:bg-red-100 disabled:opacity-60"
-              title={`${quizPart ? PART_SUBJECT[quizPart] ?? quizPart : '전체'} · ${quizMoveChoiceLabel(quizMoveChoice, quizPool)}`}
-            >
-              랜덤
-            </button>
           )}
-          {level3Quiz && (
-            <button
-              type="button"
-              onClick={() => setLevel3Quiz(null)}
-              className="rounded border border-slate-300 px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-50"
-            >
-              퀴즈 취소
-            </button>
-          )}
-          {quizLocation && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuizLocation(null);
-                setQuizStartedAt(null);
-                setQuizPick(null);
-                setQuizDoneMsg(null);
-              }}
-              className="rounded border border-slate-300 px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-50"
-            >
-              퀴즈 취소
-            </button>
-          )}
-          {quizLocation && quizStartedAt ? (
-            <p className="tabular-nums font-medium text-red-600">
-              진행 {formatElapsed(quizElapsed)} · 남은 빨간 키워드 {misplacedLeft}개
-            </p>
-          ) : quizDoneMsg ? (
-            <p className="font-medium text-cyan-800">{quizDoneMsg}</p>
-          ) : null}
         </div>
       </div>
 
@@ -1072,7 +1015,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
           {shownParts.map((part) => level === 1 ? (
             <section key={part.title}>
               <RoadmapHeading title={PART_SUBJECT[part.title] ?? part.title} lead={PART_NOTES[part.title]} />
-              <div className={`${roadmapGrid} mt-3 rounded-lg border border-slate-200 bg-white p-2 shadow-sm sm:p-3`}>
+              <div className={`${LEVEL1_GRID[level1Columns]} mt-3 rounded-lg border border-slate-200 bg-white p-2 shadow-sm sm:p-3`}>
                 {part.groups.map((group, index) => (
                   <RoadmapGroup
                     key={group.title}
@@ -1091,7 +1034,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                 <h2 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 ${notes ? 'font-bold text-slate-900' : t.partTitle}`} style={{ fontSize: 16 * textScale, lineHeight: 1.5 }}>
                   <PartName title={part.title} muted={notes ? 'text-slate-600' : undefined} />
                   {notes && PART_NOTES[part.title] ? (
-                    <span className="font-normal leading-[1.4] text-slate-600" style={{ fontSize: 11 * textScale }}>{PART_NOTES[part.title]}</span>
+                    <span className="font-normal leading-[1.45] text-slate-600" style={{ fontSize: (level === 3 ? 12.5 : 11) * textScale }}>{PART_NOTES[part.title]}</span>
                   ) : (
                     PART_SUBTITLE[part.title] && (
                       <span className={`font-normal ${notes ? 'text-slate-600' : t.partSub}`} style={{ fontSize: 12 * textScale }}>{PART_SUBTITLE[part.title]}</span>
@@ -1116,10 +1059,10 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               </div>
               <div
                 className={`mt-3 grid gap-2.5 ${notes ? 'px-3 pb-3' : ''}`}
-                style={{ gridTemplateColumns: level === 4 ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(min(100%, 38rem), 1fr))' }}
+                style={{ gridTemplateColumns: level === 3 ? 'minmax(0, 1fr)' : 'repeat(auto-fit, minmax(min(100%, 38rem), 1fr))' }}
               >
-                {part.groups.map((group) => level === 4 ? (
-                  <Level4Group key={`${level}:${group.title}`} group={group} textScale={textScale} />
+                {part.groups.map((group) => level === 3 ? (
+                  <Level3Group key={`${level}:${group.title}`} group={group} textScale={textScale} />
                 ) : (
                   <TableGroup
                     key={`${level}:${group.title}`}
@@ -1127,7 +1070,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                     textScale={textScale}
                     variant={variant}
                     widths={widths}
-                    detail={level === 3}
+                    detail={false}
                   />
                 ))}
               </div>
@@ -1149,6 +1092,76 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
           {gtpOpen === 'pm' && <GptPmDialog onClose={() => setGtpOpen(null)} />}
           {gtpOpen === 'st' && <GptStDialog onClose={() => setGtpOpen(null)} />}
         </>
+      )}
+
+      {quizSetup && !level3Quiz && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+          onClick={() => setQuizSetup(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="퀴즈 범위 선택"
+            className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-4 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h4 className="text-[16px] font-bold text-slate-900">뜻→키워드</h4>
+                <p className="mt-0.5 text-[12px] text-slate-500">대분류와 문제 수를 고른 뒤 시작합니다.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuizSetup(false)}
+                aria-label="닫기"
+                className="rounded px-2 py-0.5 text-[18px] leading-none text-slate-500 hover:bg-slate-100"
+              >
+                ×
+              </button>
+            </div>
+            <label className="mt-3 flex flex-col gap-1 text-[13px] text-slate-700">
+              대분류
+              <select
+                value={quizPart ?? ''}
+                onChange={(event) => changeQuizPart(event.target.value || null)}
+                aria-label="대분류"
+                className="rounded border border-slate-300 bg-white px-2 py-1.5 text-[13px] text-slate-800"
+              >
+                <option value="">전체({quizPoolSize(null, allow)}개)</option>
+                {study3SkimPieces.map((part) => (
+                  <option key={part.title} value={part.title}>
+                    {PART_SUBJECT[part.title] ?? part.title}({quizPoolSize(part.title, allow)}개)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="mt-3 flex flex-col gap-1 text-[13px] text-slate-700">
+              문제 수
+              <select
+                value={String(quizMoveChoice)}
+                onChange={(event) =>
+                  changeQuizMove(event.target.value === 'half' ? 'half' : Number(event.target.value))
+                }
+                aria-label="문제 수"
+                className="rounded border border-slate-300 bg-white px-2 py-1.5 text-[13px] text-slate-800"
+              >
+                {quizMoveOptions.map((option) => (
+                  <option key={String(option)} value={String(option)}>
+                    {quizMoveChoiceLabel(option, quizPool)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() => startLevel3Quiz('definition')}
+              className="mt-4 w-full rounded border border-red-400 bg-red-50 px-3 py-2 text-[13px] font-bold text-red-700 hover:bg-red-100"
+            >
+              시작
+            </button>
+          </div>
+        </div>
       )}
 
       {level3Quiz && (() => {
