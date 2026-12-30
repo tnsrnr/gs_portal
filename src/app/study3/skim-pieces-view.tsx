@@ -53,7 +53,7 @@ const LEVEL_OPTIONS: { value: Level; label: string }[] = [
   { value: 3, label: '3레벨' },
 ];
 
-/** 2·3레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
+/** 2레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
 const GPT_DIALOG: Record<string, { id: 'os' | 'ds' | 'algo' | 'ca' | 'ai' | 'data' | 'sec' | 'net' | 'svc' | 'pm' | 'st'; title: string }> = {
   '자료에 담는다': { id: 'ds', title: 'gpt 자료구조 흐름 설명' },
   '운영체제가 돌린다': { id: 'os', title: 'gpt 운영체제 흐름 설명' },
@@ -267,22 +267,23 @@ function parseQuizMoveChoice(raw: string | null, poolSize: number): QuizMoveChoi
 
 function TableGroup({
   group,
-  level,
   textScale,
   variant,
   widths,
+  detail,
 }: {
   group: SkimPieceGroup;
-  level: 2 | 3;
   textScale: number;
   variant: PiecesVariant;
   widths: Widths;
+  /** 3레벨에서는 설명 아래에 카드의 필요성과 관련 키워드를 붙인다. */
+  detail: boolean;
 }) {
   const t = THEMES.base;
   const count = countLines(group.chunks);
   // 좁은 화면에서도 폭 슬라이더에 따라 두 열의 비율이 바뀌도록 한다.
   const columns = (width: number, remaining: number) => {
-    const first = level === 3 ? `min(${width}rem, ${(100 * width) / (width + remaining)}%)` : `${width}rem`;
+    const first = `min(${width}rem, ${(100 * width) / (width + remaining)}%)`;
     return `${first} minmax(0,1fr)`;
   };
   const chunkColumns = columns(widths.label, 18);
@@ -291,7 +292,7 @@ function TableGroup({
   const showNote = variant === 'notes';
   /** 대분류보다 한 단계 가벼운 중분류 머리글. */
   const hierarchy = variant === 'notes';
-  /** 2·3레벨에서 조각 이름을 눌러 괄호 풀이(영문 전체 이름)까지 펼친 조각. */
+  /** 2레벨에서 조각 이름을 눌러 괄호 풀이(영문 전체 이름)까지 펼친 조각. */
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const toggleExpanded = (head: string) =>
     setExpanded((prev) => {
@@ -370,7 +371,26 @@ function TableGroup({
                           )}
                         </span>
                         <span className={hierarchy ? 'text-slate-600' : t.def}>
-                          {tail || (level === 3 ? level3Definition(line) : line.definition)}
+                          {tail || level3Definition(line)}
+                          {detail && !tail && line.why && (
+                            <span className="mt-0.5 block leading-[1.45] text-slate-500" style={{ fontSize: 11 * textScale }}>
+                              <span className="font-semibold text-slate-600">필요성</span> {line.why}
+                            </span>
+                          )}
+                          {detail && !tail && line.related && (
+                            <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                              <span className="font-semibold text-slate-600" style={{ fontSize: 11 * textScale }}>관련</span>
+                              {line.related.split(',').map((tag) => tag.trim()).filter(Boolean).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="rounded-full bg-slate-100 px-1.5 py-0.5 text-slate-600"
+                                  style={{ fontSize: 11 * textScale, lineHeight: 1.4 }}
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </span>
+                          )}
                         </span>
                       </li>
                     );
@@ -432,7 +452,7 @@ function RoadmapGroup({
                     <li key={kw.id} className="text-[12px] leading-5">
                       <button
                         type="button"
-                        onClick={() => misplaced ? onQuizPick(kw.id) : setPicked({ chunkTitle: chunk.title, head: line.head, definition: line.definition })}
+                        onClick={() => misplaced ? onQuizPick(kw.id) : setPicked({ chunkTitle: chunk.title, head: line.head, definition: level3Definition(line) })}
                         className={`max-w-full rounded-sm text-left hover:underline focus-visible:outline-cyan-700 ${
                           misplaced ? 'font-bold text-red-600 hover:bg-red-50' : 'font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-800'
                         }`}
@@ -489,7 +509,7 @@ function RoadmapGroup({
 export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }) {
   const [level, setLevel] = useState<Level>(1);
   const [fontPercent, setFontPercent] = useState(100);
-  const textScale = level === 3 ? fontPercent / 100 : 1;
+  const textScale = level >= 2 ? fontPercent / 100 : 1;
   /** null이면 자동(내용에 맞춘 최적값). */
   const [manual, setManual] = useState<Widths | null>(null);
   const t = THEMES.base;
@@ -685,7 +705,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
   const startLevel3Quiz = (mode: Level3QuizMode) => {
     const count = resolveMoveCount(quizMoveChoice, quizPool);
-    const questions = buildLevel3Questions(mode, count, quizPart, allow, level === 3 ? level3Definition : undefined);
+    const questions = buildLevel3Questions(mode, count, quizPart, allow, level3Definition);
     if (questions.length === 0) {
       setQuizDoneMsg('출제할 키워드가 없습니다.');
       return;
@@ -766,7 +786,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               );
             })}
           </div>
-          {level === 3 && (
+          {level >= 2 && (
             <div role="group" aria-label="글자 크기" className="inline-flex touch-manipulation items-stretch divide-x divide-slate-200 rounded border border-slate-300 text-slate-700">
               <button
                 type="button"
@@ -1012,10 +1032,10 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                   <TableGroup
                     key={`${level}:${group.title}`}
                     group={group}
-                    level={level}
                     textScale={textScale}
                     variant={variant}
                     widths={widths}
+                    detail={level === 3}
                   />
                 ))}
               </div>

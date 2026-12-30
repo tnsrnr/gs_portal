@@ -11,7 +11,7 @@ import algorithm from './algorithm.json';
 import os from './os.json';
 import structure from './structure.json';
 
-// 학습 목록에서 중복을 제거한 키워드 이름을 기준으로 3레벨 풀이를 연결한다.
+// 학습 목록에서 중복을 제거한 키워드 이름을 기준으로 2레벨 풀이를 연결한다.
 const definitions: Record<string, string> = {
   ...strategy, ...software, ...service, ...network, ...security, ...data,
   ...ai, ...system, ...algorithm, ...os, ...structure,

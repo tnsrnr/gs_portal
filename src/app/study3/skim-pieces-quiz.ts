@@ -9,6 +9,8 @@ export type QuizKeyword = {
   head: string;
   topic: string;
   definition: string;
+  why: string;
+  related: string;
   homePart: string;
   homeGroup: string;
   homeChunk: string;
@@ -60,6 +62,8 @@ export function buildQuizCatalog() {
             head: line.head,
             topic: line.topic,
             definition: line.definition,
+            why: line.why,
+            related: line.related,
             homePart: part.title,
             homeGroup: group.title,
             homeChunk: chunk.title,
@@ -194,7 +198,7 @@ export function linesInChunk(
   });
   return inSlot.map((kw) => ({
     kw,
-    line: { head: kw.head, topic: kw.topic, definition: kw.definition },
+    line: { head: kw.head, topic: kw.topic, definition: kw.definition, why: kw.why, related: kw.related },
     misplaced: isMisplaced(kw, location),
   }));
 }
@@ -331,7 +335,7 @@ export function findKeyword(id: string): QuizKeyword | undefined {
   return CATALOG.keywords.find((kw) => kw.id === id);
 }
 
-/** 2·3레벨 랜덤: 뜻을 보고 키워드를 고르거나, 키워드를 보고 뜻을 고른다. */
+/** 2레벨 랜덤: 뜻을 보고 키워드를 고르거나, 키워드를 보고 뜻을 고른다. */
 export type Level3QuizMode = 'definition' | 'keyword';
 
 export type Level3Question = {
