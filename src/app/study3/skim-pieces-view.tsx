@@ -211,6 +211,19 @@ const IMPORTANCE_TONE: Record<Importance, string> = {
   하: 'text-slate-400',
 };
 
+const IMPORTANCE_RANK: Record<Importance, number> = { 상: 0, 중: 1, 하: 2 };
+
+/** 조각 안 키워드는 상, 중, 하 순. 같은 중요도와 미분류는 원래 순서를 지킨다. */
+function byImportance<T>(items: T[], headOf: (item: T) => string): T[] {
+  return items
+    .map((item, index) => {
+      const grade = importanceOf(headOf(item));
+      return { item, index, rank: grade ? IMPORTANCE_RANK[grade] : 3 };
+    })
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ item }) => item);
+}
+
 /** 예전 5단계 저장값은 새 상·중·하로 옮긴다. */
 function readImportance(saved: unknown): Importance[] | null {
   if (!Array.isArray(saved)) return null;
@@ -340,7 +353,7 @@ function TableGroup({
             </div>
             <div className="min-w-0">
                 <ul className={`divide-y ${t.rowLine}`} style={{ fontSize: (hierarchy ? 12.5 : 13) * textScale, lineHeight: `${20 * textScale}px` }}>
-                  {chunk.lines.map((line, index) => {
+                  {byImportance(chunk.lines, (line) => line.head).map((line, index) => {
                     /** 펼친 조각에서는 뜻 자리에 "(Business Strategy: 경영전략)" 같은 괄호 풀이가 대신 들어간다. */
                     const tail = full ? splitTail(line.topic) : '';
                     const importance = importanceOf(line.head);
@@ -400,7 +413,10 @@ function RoadmapGroup({
     >
       <ul className="space-y-1.5 px-2 py-2 text-[12px] leading-5">
         {group.chunks.map((chunk) => {
-          const items = linesInChunk(group.title, chunk, quizLocation).filter(({ line }) => !allow || allow(line.head));
+          const items = byImportance(
+            linesInChunk(group.title, chunk, quizLocation).filter(({ line }) => !allow || allow(line.head)),
+            ({ line }) => line.head,
+          );
           if (items.length === 0) return null;
           const note = CHUNK_NOTES[`${group.title}/${chunk.title}`];
           return (
