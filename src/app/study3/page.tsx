@@ -2,11 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Folder } from 'lucide-react';
-import { studyToc } from '../study2/toc';
 import { study3Keywords } from './keywords';
 import { study3SkimPieceCount } from './skim-pieces';
 import { chapterRoadmaps } from './chapter-roadmaps';
-import { isRoadmapsSlug, piecesVariant, study3Toc } from './toc';
+import { piecesVariant, study3Toc } from './toc';
 
 export default function Study3IndexPage() {
   const router = useRouter();
@@ -37,21 +36,17 @@ export default function Study3IndexPage() {
               학습 목차
             </h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-              목차를 누르면 해당 화면이 열립니다. 로드맵은 전 과목 모음, 학습은 키워드 조각 모음입니다.
+              ‘학습’에서 전 과목의 키워드를 레벨별로 볼 수 있습니다.
             </p>
           </div>
           <ul>
             {study3Toc.map((item) => {
-              const count = piecesVariant(item.slug)
-                ? study3SkimPieceCount
-                : isRoadmapsSlug(item.slug)
-                  ? studyToc.length
-                  : study3Keywords[item.slug]?.length ?? 0;
+              const count = piecesVariant(item.slug) ? study3SkimPieceCount : study3Keywords[item.slug]?.length ?? 0;
               return (
                 <li key={item.slug}>
                   <button
                     type="button"
-                    onClick={() => router.push(`/study3/${item.slug}`)}
+                    onClick={() => router.push(piecesVariant(item.slug) ? `/study3/${item.slug}` : `/study3/${item.slug}/keywords`)}
                     className="flex w-full items-center gap-3 border-b px-5 py-3 text-left transition-colors last:border-b-0 hover:bg-black/5"
                     style={{ borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
                   >

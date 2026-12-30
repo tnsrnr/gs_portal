@@ -1,7 +1,8 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { level3Definition } from './definitions';
+import { RoadmapCard, roadmapGrid, RoadmapHeading, roadmapTones } from './roadmap-card';
 import { CHUNK_NOTES, GROUP_NOTES, PART_NOTES } from './skim-notes';
 import { GtpDataStructureDialog } from './gtp-datastructure';
 import { GtpOsDialog } from './gtp-os';
@@ -42,7 +43,6 @@ import {
   type SlotKey,
 } from './skim-pieces-quiz';
 
-/** 표 형태 한 가지. */
 export type PiecesVariant = 'base' | 'notes';
 
 type Level = 1 | 2 | 3;
@@ -98,8 +98,6 @@ type Theme = {
   rowDivide: string;
   label: string;
   /** 오른쪽 내용 */
-  kw3: string;
-  sep: string;
   kw: string;
   def: string;
   zebra: [string, string];
@@ -120,8 +118,6 @@ const THEMES: Record<'base', Theme> = {
     groupMeta: 'text-slate-300',
     rowDivide: 'divide-slate-400',
     label: 'border-slate-400 bg-slate-200 font-bold text-slate-900',
-    kw3: 'text-[14px] font-semibold leading-7 text-slate-900',
-    sep: 'text-slate-400',
     kw: 'font-bold text-slate-900',
     def: 'text-slate-600',
     zebra: ['bg-white', 'bg-slate-50'],
@@ -201,8 +197,6 @@ function autoWidths(): Widths {
 
 const AUTO_WIDTHS = autoWidths();
 const WIDTH_KEY = 'study3.pieces.widths';
-const PER_ROW_KEY = 'study3.pieces.perRow';
-const DEFAULT_PER_ROW = 3;
 const QUIZ_MOVE_KEY = 'study3.pieces.quizMove';
 const QUIZ_PART_KEY = 'study3.pieces.quizPart';
 const IMPORTANCE_KEY = 'study3.pieces.importance';
@@ -264,20 +258,12 @@ function TableGroup({
   textScale,
   variant,
   widths,
-  perRow,
-  quizLocation,
-  onQuizPick,
-  allow,
 }: {
   group: SkimPieceGroup;
-  level: Level;
+  level: 2 | 3;
   textScale: number;
   variant: PiecesVariant;
   widths: Widths;
-  perRow: number;
-  quizLocation: Record<string, SlotKey> | null;
-  onQuizPick: (id: string) => void;
-  allow?: KeywordFilter;
 }) {
   const t = THEMES.base;
   const count = countLines(group.chunks);
@@ -292,7 +278,6 @@ function TableGroup({
   const showNote = variant === 'notes';
   /** 대분류보다 한 단계 가벼운 중분류 머리글. */
   const hierarchy = variant === 'notes';
-  const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
   /** 2·3레벨에서 조각 이름을 눌러 괄호 풀이(영문 전체 이름)까지 펼친 조각. */
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const toggleExpanded = (head: string) =>
@@ -303,37 +288,26 @@ function TableGroup({
       return next;
     });
 
-  useEffect(() => {
-    if (!picked) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPicked(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [picked]);
   return (
     <article className={`flex flex-col overflow-hidden rounded border bg-white ${t.table}`}>
       <h3
-        className={`flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-3 ${level === 1 ? 'py-1.5' : 'py-2'} ${
+        className={`flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 px-3 py-2 ${
           hierarchy ? 'border-b border-slate-300 bg-slate-200' : t.groupHead
         }`}
       >
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className={hierarchy ? 'font-semibold text-slate-900' : t.groupTitle} style={{ fontSize: (hierarchy ? 14 : 15) * textScale, lineHeight: `${24 * textScale}px` }}>{group.title}</span>
-          {variant === 'notes' && level >= 2 && GROUP_NOTES[group.title] && (
+          {hierarchy && GROUP_NOTES[group.title] && (
             <span className="font-normal leading-[1.4] text-slate-500" style={{ fontSize: 10 * textScale }}>{GROUP_NOTES[group.title]}</span>
           )}
         </span>
-        {level >= 2 && (
-          <span className={`font-medium ${hierarchy ? 'text-slate-500' : t.groupMeta}`} style={{ fontSize: (hierarchy ? 11 : 12) * textScale }}>
-            {count} · {group.chunks.length}조각
-          </span>
-        )}
+        <span className={`font-medium ${hierarchy ? 'text-slate-500' : t.groupMeta}`} style={{ fontSize: (hierarchy ? 11 : 12) * textScale }}>
+          {count} · {group.chunks.length}조각
+        </span>
       </h3>
       <div className={`flex flex-1 flex-col divide-y ${t.rowDivide}`}>
         {group.chunks.map((chunk) => {
-          const full = level >= 2 && expanded.has(chunk.title);
-          const level2Rows = level === 1 ? linesInChunk(group.title, chunk, quizLocation).filter((row) => !allow || allow(row.line.head)) : [];
+          const full = expanded.has(chunk.title);
           return (
           <div
             key={chunk.title}
@@ -342,28 +316,20 @@ function TableGroup({
           >
             <div
               style={{ fontSize: (hierarchy ? 13 : 13.5) * textScale, lineHeight: `${20 * textScale}px` }}
-              className={`border-r px-2 ${level === 1 ? 'py-1.5' : 'py-2'} ${
+              className={`cursor-pointer select-none border-r px-2 py-2 hover:!bg-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-700 ${
                 hierarchy ? 'border-slate-200 bg-slate-50 font-medium text-slate-600' : t.label
-              } ${
-                level >= 2
-                  ? 'cursor-pointer select-none hover:!bg-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-700'
-                  : ''
               } ${full ? '!bg-cyan-100 hover:!bg-cyan-200' : ''}`}
-              {...(level >= 2
-                ? {
-                    role: 'button',
-                    tabIndex: 0,
-                    'aria-pressed': full,
-                    title: full ? '눌러서 짧은 이름으로' : '눌러서 뜻 대신 영문 전체 이름 보기',
-                    onClick: () => toggleExpanded(chunk.title),
-                    onKeyDown: (event: React.KeyboardEvent) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        toggleExpanded(chunk.title);
-                      }
-                    },
-                  }
-                : {})}
+              role="button"
+              tabIndex={0}
+              aria-pressed={full}
+              title={full ? '눌러서 짧은 이름으로' : '눌러서 뜻 대신 영문 전체 이름 보기'}
+              onClick={() => toggleExpanded(chunk.title)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  toggleExpanded(chunk.title);
+                }
+              }}
             >
               {chunk.title}
               {showNote && CHUNK_NOTES[`${group.title}/${chunk.title}`] && (
@@ -373,37 +339,6 @@ function TableGroup({
               )}
             </div>
             <div className="min-w-0">
-              {level === 1 && (
-                <div className="px-2.5 py-1.5">
-                  {Array.from({ length: Math.ceil(level2Rows.length / perRow) || 1 }, (_, row) => (
-                    <p key={row} className={t.kw3}>
-                      {level2Rows.slice(row * perRow, row * perRow + perRow).map((rowItem, index) => (
-                        <Fragment key={rowItem.kw.id}>
-                          {index > 0 && <span className={`mx-1.5 font-normal ${t.sep}`}>|</span>}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (quizLocation && rowItem.misplaced) {
-                                onQuizPick(rowItem.kw.id);
-                                return;
-                              }
-                              setPicked({ chunkTitle: chunk.title, head: rowItem.line.head, definition: rowItem.line.definition });
-                            }}
-                            className={`cursor-pointer rounded-sm text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan-700 ${
-                              rowItem.misplaced
-                                ? 'font-bold text-red-600 hover:bg-red-50 hover:underline'
-                                : 'hover:bg-cyan-50 hover:underline hover:decoration-dotted'
-                            }`}
-                          >
-                            {rowItem.line.head}
-                          </button>
-                        </Fragment>
-                      ))}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {level >= 2 && (
                 <ul className={`divide-y ${t.rowLine}`} style={{ fontSize: (hierarchy ? 12.5 : 13) * textScale, lineHeight: `${20 * textScale}px` }}>
                   {chunk.lines.map((line, index) => {
                     /** 펼친 조각에서는 뜻 자리에 "(Business Strategy: 경영전략)" 같은 괄호 풀이가 대신 들어간다. */
@@ -428,12 +363,77 @@ function TableGroup({
                     );
                   })}
                 </ul>
-              )}
             </div>
           </div>
           );
         })}
       </div>
+    </article>
+  );
+}
+
+function RoadmapGroup({
+  group, index, quizLocation, onQuizPick, allow,
+}: {
+  group: SkimPieceGroup;
+  index: number;
+  quizLocation: Record<string, SlotKey> | null;
+  onQuizPick: (id: string) => void;
+  allow?: KeywordFilter;
+}) {
+  const [picked, setPicked] = useState<{ chunkTitle: string; head: string; definition: string } | null>(null);
+  useEffect(() => {
+    if (!picked) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPicked(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picked]);
+
+  return (
+    <RoadmapCard
+      heading="h3"
+      tone={roadmapTones[index % roadmapTones.length]}
+      title={`${String.fromCharCode(0x2460 + index)} ${group.title}`}
+      lead={GROUP_NOTES[group.title]}
+    >
+      <ul className="space-y-1.5 px-2 py-2 text-[12px] leading-5">
+        {group.chunks.map((chunk) => {
+          const items = linesInChunk(group.title, chunk, quizLocation).filter(({ line }) => !allow || allow(line.head));
+          if (items.length === 0) return null;
+          const note = CHUNK_NOTES[`${group.title}/${chunk.title}`];
+          return (
+            <li key={chunk.title} className="overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+              <h4 className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b border-slate-200 bg-white px-2 py-1 leading-5">
+                <span className="font-bold text-slate-800">{chunk.title}</span>
+                {note && <span className="text-[11px] font-normal text-slate-500">{note}</span>}
+              </h4>
+              <ul className="space-y-0.5 px-2 py-1">
+                {items.map(({ kw, line, misplaced }) => {
+                  const importance = importanceOf(line.head);
+                  return (
+                    <li key={kw.id} className="text-[12px] leading-5">
+                      <button
+                        type="button"
+                        onClick={() => misplaced ? onQuizPick(kw.id) : setPicked({ chunkTitle: chunk.title, head: line.head, definition: line.definition })}
+                        className={`max-w-full rounded-sm text-left hover:underline focus-visible:outline-cyan-700 ${
+                          misplaced ? 'font-bold text-red-600 hover:bg-red-50' : 'font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-800'
+                        }`}
+                      >
+                        {line.head}
+                      </button>
+                      {importance && (
+                        <span className={`ml-1 whitespace-nowrap font-normal ${IMPORTANCE_TONE[importance]}`}>({importance})</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
       {picked && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
@@ -466,7 +466,7 @@ function TableGroup({
           </div>
         </div>
       )}
-    </article>
+    </RoadmapCard>
   );
 }
 
@@ -479,8 +479,6 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
   const t = THEMES.base;
   const notes = variant === 'notes';
   const widths = manual ?? AUTO_WIDTHS;
-  /** 1레벨에서 한 줄에 놓을 키워드 수(넘으면 줄바꿈). */
-  const [perRow, setPerRow] = useState(DEFAULT_PER_ROW);
   const [quizLocation, setQuizLocation] = useState<Record<string, SlotKey> | null>(null);
   const [quizStartedAt, setQuizStartedAt] = useState<Date | null>(null);
   const [quizElapsed, setQuizElapsed] = useState(0);
@@ -531,12 +529,6 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       if (saved && typeof saved.label === 'number' && typeof saved.kw === 'number') setManual(saved);
     } catch {
       /* 저장값이 깨져 있으면 자동으로 둔다. */
-    }
-    try {
-      const saved = Number(localStorage.getItem(PER_ROW_KEY));
-      if (Number.isInteger(saved) && saved >= 1 && saved <= 10) setPerRow(saved);
-    } catch {
-      /* 무시 */
     }
     try {
       const part = localStorage.getItem(QUIZ_PART_KEY);
@@ -591,15 +583,6 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
       localStorage.setItem(FONT_KEY, String(percent));
     } catch {
       /* 저장하지 못해도 현재 화면에 적용한다. */
-    }
-  };
-
-  const changePerRow = (next: number) => {
-    setPerRow(next);
-    try {
-      localStorage.setItem(PER_ROW_KEY, String(next));
-    } catch {
-      /* 저장 실패는 무시한다. */
     }
   };
 
@@ -817,7 +800,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
         </div>
 
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          {level >= 1 && (
+          {level >= 2 && (
             <>
               <label className="flex items-center gap-1.5">
                 조각 폭
@@ -832,36 +815,19 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                 />
                 <span className="w-8 tabular-nums">{widths.label}</span>
               </label>
-              {level === 1 && (
-                <label className="flex items-center gap-1.5">
-                  한 줄
-                  <input
-                    type="range"
-                    min={1}
-                    max={10}
-                    step={1}
-                    value={perRow}
-                    onChange={(event) => changePerRow(Number(event.target.value))}
-                    className="w-20 accent-cyan-700"
-                  />
-                  <span className="w-6 tabular-nums">{perRow}</span>
-                </label>
-              )}
-              {level >= 2 && (
-                <label className="flex items-center gap-1.5">
-                  키워드 폭
-                  <input
-                    type="range"
-                    min={4}
-                    max={18}
-                    step={0.5}
-                    value={widths.kw}
-                    onChange={(event) => changeWidths({ ...widths, kw: Number(event.target.value) })}
-                    className="w-20 accent-cyan-700"
-                  />
-                  <span className="w-8 tabular-nums">{widths.kw}</span>
-                </label>
-              )}
+              <label className="flex items-center gap-1.5">
+                키워드 폭
+                <input
+                  type="range"
+                  min={4}
+                  max={18}
+                  step={0.5}
+                  value={widths.kw}
+                  onChange={(event) => changeWidths({ ...widths, kw: Number(event.target.value) })}
+                  className="w-20 accent-cyan-700"
+                />
+                <span className="w-8 tabular-nums">{widths.kw}</span>
+              </label>
               <button
                 type="button"
                 onClick={() => changeWidths(null)}
@@ -976,22 +942,37 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
 
       {shownParts.length === 0 && <p className="mt-3 rounded border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-600">중요도를 하나 이상 체크하면 해당 키워드가 나옵니다.</p>}
 
-      <div className="mt-3 flex flex-col gap-3">
-          {shownParts.map((part) => (
-            <section key={part.title} className={`overflow-hidden rounded-md border ${notes ? 'border-slate-300 bg-white' : `${level === 1 ? 'px-3 py-2' : 'px-3 py-3'} ${t.part}`}`}>
+      <div className={level === 1 ? 'mt-5 space-y-6' : 'mt-3 flex flex-col gap-3'}>
+          {shownParts.map((part) => level === 1 ? (
+            <section key={part.title}>
+              <RoadmapHeading title={PART_SUBJECT[part.title] ?? part.title} lead={PART_NOTES[part.title]} />
+              <div className={`${roadmapGrid} mt-3 rounded-lg border border-slate-200 bg-white p-2 shadow-sm sm:p-3`}>
+                {part.groups.map((group, index) => (
+                  <RoadmapGroup
+                    key={group.title}
+                    group={group}
+                    index={index}
+                    quizLocation={quizLocation}
+                    onQuizPick={onQuizPick}
+                    allow={allow}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : (
+            <section key={part.title} className={`overflow-hidden rounded-md border ${notes ? 'border-slate-300 bg-white' : `px-3 py-3 ${t.part}`}`}>
               <div className={`flex flex-wrap items-baseline justify-between gap-2 ${notes ? 'border-b border-slate-300 bg-slate-300 px-3 py-2' : ''}`}>
                 <h2 className={`flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 ${notes ? 'font-bold text-slate-900' : t.partTitle}`} style={{ fontSize: 16 * textScale, lineHeight: 1.5 }}>
                   <PartName title={part.title} muted={notes ? 'text-slate-600' : undefined} />
-                  {notes && level >= 2 && PART_NOTES[part.title] ? (
+                  {notes && PART_NOTES[part.title] ? (
                     <span className="font-normal leading-[1.4] text-slate-600" style={{ fontSize: 11 * textScale }}>{PART_NOTES[part.title]}</span>
                   ) : (
-                    level >= 2 && PART_SUBTITLE[part.title] && (
+                    PART_SUBTITLE[part.title] && (
                       <span className={`font-normal ${notes ? 'text-slate-600' : t.partSub}`} style={{ fontSize: 12 * textScale }}>{PART_SUBTITLE[part.title]}</span>
                     )
                   )}
                 </h2>
-                {level >= 2 && (
-                  <span className="ml-auto flex shrink-0 items-center gap-2">
+                <span className="ml-auto flex shrink-0 items-center gap-2">
                     <span className={notes ? 'text-slate-600' : t.partMeta} style={{ fontSize: 12 * textScale }}>
                       {part.groups.reduce((sum, group) => sum + countLines(group.chunks), 0)}개 · {part.groups.length}칸
                     </span>
@@ -1005,12 +986,11 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                         gpt
                       </button>
                     )}
-                  </span>
-                )}
+                </span>
               </div>
               <div
-                className={`grid ${level === 1 ? 'mt-2 gap-2' : 'mt-3 gap-2.5'} ${notes ? (level === 1 ? 'px-3 pb-2' : 'px-3 pb-3') : ''}`}
-                style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${level === 1 ? (notes ? 32 : 24) : 38}rem), 1fr))` }}
+                className={`mt-3 grid gap-2.5 ${notes ? 'px-3 pb-3' : ''}`}
+                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 38rem), 1fr))' }}
               >
                 {part.groups.map((group) => (
                   <TableGroup
@@ -1020,10 +1000,6 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                     textScale={textScale}
                     variant={variant}
                     widths={widths}
-                    perRow={perRow}
-                    quizLocation={quizLocation}
-                    onQuizPick={onQuizPick}
-                    allow={allow}
                   />
                 ))}
               </div>

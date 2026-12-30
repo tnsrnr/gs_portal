@@ -1,14 +1,7 @@
-import type { ChapterRoadmapData, RoadBlock, RoadBox, RoadSheet, Tone } from './chapter-roadmaps';
+import type { ChapterRoadmapData, RoadBlock, RoadBox, RoadSheet } from './chapter-roadmaps';
 import { chapterRoadmaps } from './chapter-roadmaps';
 import { roadmapMeanings } from './roadmap-meanings';
-
-const toneStyle: Record<Tone, { background: string; borderColor: string; color: string }> = {
-  amber: { background: '#fff7ed', borderColor: '#fdba74', color: '#9a3412' },
-  blue: { background: '#eff6ff', borderColor: '#93c5fd', color: '#1e40af' },
-  green: { background: '#f0fdf4', borderColor: '#86efac', color: '#166534' },
-  slate: { background: '#f8fafc', borderColor: '#cbd5e1', color: '#334155' },
-  rose: { background: '#fff1f2', borderColor: '#fda4af', color: '#9f1239' },
-};
+import { RoadmapCard, roadmapGrid, RoadmapHeading } from './roadmap-card';
 
 function TopicLine({ name }: { name: string }) {
   const meaning = roadmapMeanings[name];
@@ -21,22 +14,14 @@ function TopicLine({ name }: { name: string }) {
 }
 
 function Box({ box }: { box: RoadBox }) {
-  const tone = toneStyle[box.tone];
   return (
-    <article className="overflow-hidden rounded-lg border bg-white" style={{ borderColor: tone.borderColor }}>
-      <h4
-        className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-2.5 py-1.5 leading-5"
-        style={{ background: tone.background, color: tone.color }}
-      >
-        <span className="text-[13px] font-bold">{box.title}</span>
-        {box.lead && <span className="text-[11px] font-normal opacity-80">{box.lead}</span>}
-      </h4>
+    <RoadmapCard title={box.title} tone={box.tone} lead={box.lead}>
       <ul className="space-y-1 px-2.5 py-2">
         {box.items.map((item) => (
           <TopicLine key={item} name={item} />
         ))}
       </ul>
-    </article>
+    </RoadmapCard>
   );
 }
 
@@ -272,7 +257,6 @@ function Blocks({ blocks }: { blocks: RoadBlock[] }) {
 
 function Sheet({ sheet }: { sheet: RoadSheet }) {
   const stageCols = 'sm:grid-cols-2 lg:grid-cols-3';
-  const groupCols = 'sm:grid-cols-2 lg:grid-cols-3';
   const cardsOnly = Boolean(sheet.groups?.length) && !sheet.stages && !sheet.blocks;
 
   return (
@@ -326,7 +310,7 @@ function Sheet({ sheet }: { sheet: RoadSheet }) {
         </div>
       )}
       {sheet.groups && (
-        <div className={`grid grid-cols-1 gap-2 ${cardsOnly ? '' : 'mt-3'} ${groupCols}`}>
+        <div className={`${roadmapGrid} ${cardsOnly ? '' : 'mt-3'}`}>
           {sheet.groups.map((box) => (
             <Box key={box.title} box={box} />
           ))}
@@ -352,14 +336,7 @@ export function ChapterRoadmap({
 
   return (
     <section id={`roadmap-${slug}`}>
-      {showHeading && (
-        <h2 className="flex flex-wrap items-baseline gap-x-2 gap-y-1" style={{ color: 'var(--text-primary)' }}>
-          <span className="text-2xl font-bold">{roadmap.title}</span>
-          <span className="text-sm font-normal leading-6" style={{ color: 'var(--text-secondary)' }}>
-            {roadmap.lead}
-          </span>
-        </h2>
-      )}
+      {showHeading && <RoadmapHeading title={roadmap.title} lead={roadmap.lead} />}
       <div className={`flex flex-col gap-3 ${showHeading ? 'mt-3' : ''}`}>
         {roadmap.sheets.map((sheet) => (
           <Sheet key={sheet.title} sheet={sheet} />
