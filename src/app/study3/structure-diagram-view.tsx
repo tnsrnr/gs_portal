@@ -38,8 +38,15 @@ const PART_LABEL: Record<string, string> = {
   '자료에 담는다': '12.자료구조',
 };
 
-type LevelTone = { bg: string; border: string; title: string };
-type LeafTone = { bg: string; border: string; color: string };
+type LevelTone = {
+  bg: string;
+  border: string;
+  title: string;
+  titleSize: number;
+  titleWeight: number;
+  note: string;
+};
+type LeafTone = { bg: string; border: string; color: string; size: number; weight: number };
 
 type DiagramTheme = {
   sample: string;
@@ -49,21 +56,21 @@ type DiagramTheme = {
   leaves: LeafTone[];
 };
 
-/** 표준 회색. 안쪽 레벨일수록 회색이 조금 진해진다. */
+/** 표준 회색. 바깥 제목은 크고 진하게, 안쪽 제목과 키워드는 한 단계씩 옅고 가늘게 둔다. */
 const DIAGRAM_THEME: DiagramTheme = {
   sample: '',
   canvas: '#fafafa',
   arrow: '#525252',
   levels: [
-    { bg: '#ffffff', border: '#d4d4d4', title: '#171717' },
-    { bg: '#f5f5f5', border: '#a3a3a3', title: '#262626' },
-    { bg: '#e5e5e5', border: '#737373', title: '#171717' },
-    { bg: '#d4d4d4', border: '#525252', title: '#171717' },
+    { bg: '#ffffff', border: '#d4d4d4', title: '#0a0a0a', titleSize: 15.5, titleWeight: 800, note: '#737373' },
+    { bg: '#f5f5f5', border: '#a3a3a3', title: '#171717', titleSize: 14, titleWeight: 700, note: '#737373' },
+    { bg: '#e5e5e5', border: '#737373', title: '#171717', titleSize: 13, titleWeight: 700, note: '#737373' },
+    { bg: '#d4d4d4', border: '#525252', title: '#262626', titleSize: 12.5, titleWeight: 700, note: '#737373' },
   ],
   leaves: [
-    { bg: '#ffffff', border: '#a3a3a3', color: '#171717' },
-    { bg: '#f5f5f5', border: '#737373', color: '#171717' },
-    { bg: '#e5e5e5', border: '#525252', color: '#171717' },
+    { bg: '#ffffff', border: '#a3a3a3', color: '#525252', size: 12, weight: 400 },
+    { bg: '#f5f5f5', border: '#737373', color: '#525252', size: 12, weight: 400 },
+    { bg: '#e5e5e5', border: '#525252', color: '#525252', size: 12, weight: 400 },
   ],
 };
 
@@ -97,8 +104,15 @@ function LeafBox({ head, textScale, depth }: { head: string; textScale: number; 
   const tone = toneAt(theme.leaves, depth);
   return (
     <div
-      className="mx-auto w-fit max-w-full rounded-md border px-2.5 py-1.5 text-center font-semibold"
-      style={{ fontSize: 12.5 * textScale, lineHeight: 1.3, background: tone.bg, borderColor: tone.border, color: tone.color }}
+      className="mx-auto w-fit max-w-full rounded-md border px-2.5 py-1.5 text-center"
+      style={{
+        fontSize: tone.size * textScale,
+        fontWeight: tone.weight,
+        lineHeight: 1.3,
+        background: tone.bg,
+        borderColor: tone.border,
+        color: tone.color,
+      }}
     >
       {head}
     </div>
@@ -187,10 +201,13 @@ function NodeView({
     const tone = toneAt(theme.levels, depth);
     return (
       <section className="min-w-0 rounded-lg border px-2 py-1.5" style={{ background: tone.bg, borderColor: tone.border }}>
-        <p className="mb-1.5 text-center font-bold leading-snug" style={{ fontSize: 13 * textScale, color: tone.title }}>
+        <p
+          className="mb-1.5 text-center leading-snug tracking-tight"
+          style={{ fontSize: tone.titleSize * textScale, fontWeight: tone.titleWeight, color: tone.title }}
+        >
           {title}
           {node.type === 'group' && node.note && (
-            <span className="font-normal text-slate-600" style={{ fontSize: 11.5 * textScale }}>
+            <span className="tracking-normal" style={{ fontSize: 11 * textScale, fontWeight: 400, color: tone.note }}>
               {` (${node.note})`}
             </span>
           )}
