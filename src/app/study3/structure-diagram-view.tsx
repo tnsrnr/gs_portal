@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { splitExplainKeywords } from './explain-keywords';
 import { type ArrowLabel, type StructureDiagram, type StructureNode } from './structure-model';
 import {
   structureDiagramById,
@@ -354,6 +355,16 @@ function ChildStack({
   );
 }
 
+function MarkedExplain({ text }: { text: string }) {
+  return splitExplainKeywords(text).map((part, index) =>
+    part.keyword ? (
+      <strong key={index} className="font-bold text-slate-900">{part.text}</strong>
+    ) : (
+      <span key={index}>{part.text}</span>
+    ),
+  );
+}
+
 function diagramVisible(diagram: StructureDiagram, allow?: (head: string) => boolean) {
   return nodeVisible(diagram.tree, allow);
 }
@@ -501,7 +512,7 @@ export function StructureDiagramView({
           {current.beginner && (
             <section className="mt-3 rounded border border-cyan-200 bg-cyan-50 px-2.5 py-2">
               <h3 className="font-bold text-cyan-900" style={{ fontSize: 13 * textScale }}>초보자 설명</h3>
-              <p className="mt-1 text-slate-700" style={{ fontSize: 13 * textScale, lineHeight: 1.55 }}>{current.beginner}</p>
+              <p className="mt-1 text-slate-700" style={{ fontSize: 13 * textScale, lineHeight: 1.55 }}><MarkedExplain text={current.beginner} /></p>
             </section>
           )}
           {current.explain && (
@@ -509,7 +520,7 @@ export function StructureDiagramView({
               <h3 className="font-bold text-slate-800" style={{ fontSize: 13 * textScale }}>구조 설명</h3>
               <div className="mt-1 flex flex-col gap-2 text-slate-700" style={{ fontSize: 13 * textScale, lineHeight: 1.55 }}>
                 {current.explain.split('\n\n').map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
+                  <p key={paragraph}><MarkedExplain text={paragraph} /></p>
                 ))}
               </div>
             </section>
