@@ -479,20 +479,20 @@ export function StructureDiagramView({
               })}
             </div>
           )}
+          {current.beginner && (
+            <section className="mt-3 rounded border border-cyan-200 bg-cyan-50 px-2.5 py-2">
+              <h3 className="font-bold text-cyan-900" style={{ fontSize: 13 * textScale }}>초보자 설명</h3>
+              <p className="mt-1 text-slate-700" style={{ fontSize: 13 * textScale, lineHeight: 1.55 }}>{current.beginner}</p>
+            </section>
+          )}
           {current.explain && (
-            <section className="mt-3 rounded border border-slate-200 bg-slate-50 px-2.5 py-2">
+            <section className="mt-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-2">
               <h3 className="font-bold text-slate-800" style={{ fontSize: 13 * textScale }}>구조 설명</h3>
               <div className="mt-1 flex flex-col gap-2 text-slate-700" style={{ fontSize: 13 * textScale, lineHeight: 1.55 }}>
                 {current.explain.split('\n\n').map((paragraph) => (
                   <p key={paragraph}>{paragraph}</p>
                 ))}
               </div>
-            </section>
-          )}
-          {current.beginner && (
-            <section className="mt-2 rounded border border-cyan-200 bg-cyan-50 px-2.5 py-2">
-              <h3 className="font-bold text-cyan-900" style={{ fontSize: 13 * textScale }}>초보자 설명</h3>
-              <p className="mt-1 text-slate-700" style={{ fontSize: 13 * textScale, lineHeight: 1.55 }}>{current.beginner}</p>
             </section>
           )}
         </article>
