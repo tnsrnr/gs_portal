@@ -200,7 +200,7 @@ function NodeView({
     const children = childNodes(node).filter((child) => nodeVisible(child, allow));
     const tone = toneAt(theme.levels, depth);
     return (
-      <section className="min-w-0 rounded-lg border px-2 py-1.5" style={{ background: tone.bg, borderColor: tone.border }}>
+      <section className="mx-auto w-max max-w-full min-w-0 rounded-lg border px-2 py-1.5" style={{ background: tone.bg, borderColor: tone.border }}>
         <p
           className="mb-1.5 text-center leading-snug tracking-tight"
           style={{ fontSize: tone.titleSize * textScale, fontWeight: tone.titleWeight, color: tone.title }}
@@ -248,12 +248,12 @@ function NodeView({
           const adjacent = !!prev && prev.index === index - 1;
           const pair = adjacent ? bothLabels(node.labels?.[index]) : { down: undefined, up: undefined };
           return (
-            <div key={index} className="flex w-full flex-col items-center gap-1.5">
+            <div key={index} className="flex max-w-full flex-col items-center gap-1.5">
               {prev && (node.type === 'both'
                 ? <BothArrow down={pair.down} up={pair.up} textScale={textScale} />
                 : <Arrow dir="down" label={adjacent ? labelText(node.labels?.[index]) : undefined} textScale={textScale} />)}
-              <div className={`flex justify-center ${isLeaf(child) ? '' : 'w-full'}`}>
-                <div className={isLeaf(child) ? '' : 'w-full'}>
+              <div className="flex max-w-full justify-center">
+                <div className="max-w-full">
                   <NodeView node={child} textScale={textScale} allow={allow} depth={depth} />
                 </div>
               </div>
@@ -270,11 +270,11 @@ function NodeView({
     const bottom = node.bottom && nodeVisible(node.bottom, allow) ? node.bottom : undefined;
     const center = nodeVisible(node.center, allow) ? node.center : undefined;
     return (
-      <div className="flex min-w-0 flex-col items-stretch gap-2">
-        <div className="flex min-w-0 flex-col items-stretch gap-2 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 max-w-full flex-col items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-col items-center gap-2 lg:flex-row lg:items-center lg:justify-center">
           {left && (
             <>
-              <div className="min-w-0 lg:w-[9.5rem] lg:shrink-0">
+              <div className="min-w-0 max-w-full lg:w-[9.5rem] lg:shrink-0">
                 <NodeView node={left} textScale={textScale} allow={allow} depth={depth} />
               </div>
               <div className="flex justify-center lg:hidden"><Arrow dir="down" label={node.leftLabel} textScale={textScale} /></div>
@@ -282,7 +282,7 @@ function NodeView({
             </>
           )}
           {center && (
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 max-w-full">
               <NodeView node={center} textScale={textScale} allow={allow} depth={depth} />
             </div>
           )}
@@ -290,16 +290,16 @@ function NodeView({
             <>
               <div className="flex justify-center lg:hidden"><Arrow dir="down" label={node.rightLabel} textScale={textScale} /></div>
               <div className="hidden justify-center lg:flex"><Arrow dir="right" label={node.rightLabel} textScale={textScale} /></div>
-              <div className="min-w-0 lg:w-[9.5rem] lg:shrink-0">
+              <div className="min-w-0 max-w-full lg:w-[9.5rem] lg:shrink-0">
                 <NodeView node={right} textScale={textScale} allow={allow} depth={depth} />
               </div>
             </>
           )}
         </div>
         {bottom && center && (
-          <div className="flex flex-col items-center gap-1">
+          <div className="flex max-w-full flex-col items-center gap-1">
             <BothArrow down={node.bottomDown} up={node.bottomUp} textScale={textScale} />
-            <div className="w-full max-w-xl">
+            <div className="max-w-full">
               <NodeView node={bottom} textScale={textScale} allow={allow} depth={depth} />
             </div>
           </div>
@@ -310,9 +310,9 @@ function NodeView({
 
   const items = node.children.filter((child) => nodeVisible(child, allow));
   return (
-    <div className="flex min-w-0 flex-wrap items-stretch justify-center gap-1.5">
+    <div className="flex min-w-0 max-w-full flex-wrap items-start justify-center gap-1.5">
       {items.map((child, index) => (
-        <div key={index} className={isLeaf(child) ? 'min-w-[5.5rem]' : 'min-w-[8rem] flex-1'}>
+        <div key={index} className="max-w-full">
           <NodeView node={child} textScale={textScale} allow={allow} depth={depth} />
         </div>
       ))}
@@ -338,10 +338,10 @@ function ChildStack({
     else blocks.push([node]);
   }
   return (
-    <div className="flex flex-col items-stretch gap-1.5">
+    <div className="flex max-w-full flex-col items-center gap-1.5">
       {blocks.map((block, index) =>
         block.every(isLeaf) ? (
-          <div key={index} className="flex flex-wrap items-center justify-center gap-1.5">
+          <div key={index} className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
             {block.map((child, childIndex) => (
               <NodeView key={childIndex} node={child} textScale={textScale} allow={allow} depth={depth} />
             ))}
@@ -442,8 +442,8 @@ export function StructureDiagramView({
         })}
       </div>
 
-      <div className="grid gap-2 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="구조도 목록" className="rounded border border-slate-300 bg-white p-1.5">
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-start">
+        <nav aria-label="구조도 목록" className="rounded border border-slate-300 bg-white p-1.5 lg:w-56 lg:shrink-0">
           <ul className="flex flex-col gap-0.5">
             {partDiagrams.map((diagram) => {
               const active = diagram.id === current.id;
@@ -468,13 +468,15 @@ export function StructureDiagramView({
           </ul>
         </nav>
 
-        <article className="min-w-0 rounded border border-slate-300 bg-white px-2.5 py-2">
+        <article className="min-w-0 w-full max-w-[46rem] rounded border border-slate-300 bg-white px-2.5 py-2">
           <h2 className="mb-2 text-center font-bold text-slate-900" style={{ fontSize: 16 * textScale }}>
             {current.title}
           </h2>
           <ThemeContext.Provider value={DIAGRAM_THEME}>
-            <div className="rounded border border-slate-200 px-2 py-3" style={{ background: DIAGRAM_THEME.canvas }}>
-              <NodeView node={current.tree} textScale={textScale} allow={allow} />
+            <div className="flex justify-center overflow-x-auto">
+              <div className="w-max max-w-full rounded border border-slate-200 px-2 py-3" style={{ background: DIAGRAM_THEME.canvas }}>
+                <NodeView node={current.tree} textScale={textScale} allow={allow} />
+              </div>
             </div>
           </ThemeContext.Provider>
           {current.refs && current.refs.length > 0 && (
