@@ -16,6 +16,7 @@ import { GptSvcDialog } from './gpt-svc';
 import { GptPmDialog } from './gpt-pm';
 import { GptStDialog } from './gpt-st';
 import { study3SkimPieces, type SkimChunk, type SkimPieceGroup, type SkimPiecePart } from './skim-pieces';
+import { StructureDiagramView } from './structure-diagram-view';
 import type { SkimLine } from './skim';
 import { IMPORTANCE_COUNT, IMPORTANCE_LEVELS, importanceOf, type Importance } from './keyword-importance';
 import {
@@ -46,12 +47,13 @@ import {
 
 export type PiecesVariant = 'base' | 'notes';
 
-type Level = 1 | 2 | 3;
+type Level = 1 | 2 | 3 | 4;
 
 const LEVEL_OPTIONS: { value: Level; label: string }[] = [
   { value: 1, label: '1레벨' },
   { value: 2, label: '2레벨' },
   { value: 3, label: '3레벨' },
+  { value: 4, label: '4레벨' },
 ];
 
 /** 2레벨 대분류 오른쪽 gpt 버튼이 여는 흐름 설명. */
@@ -875,11 +877,13 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
                     onChange={() => {
                       setLevel(option.value);
                       setLevel3Quiz(null);
-                      if (option.value === 1) {
+                      if (option.value === 1 || option.value === 4) {
                         setQuizLocation(null);
                         setQuizStartedAt(null);
                         setQuizPick(null);
                         setQuizDoneMsg(null);
+                        setQuizSetup(false);
+                        setGtpOpen(null);
                       }
                     }}
                     className="sr-only"
@@ -963,7 +967,7 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
               </label>
             ))}
           </div>
-          {level >= 2 && (
+          {(level === 2 || level === 3) && (
             <>
               <button
                 type="button"
@@ -1009,8 +1013,13 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
         </div>
       </div>
 
-      {shownParts.length === 0 && <p className="mt-3 rounded border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-600">중요도를 하나 이상 체크하면 해당 키워드가 나옵니다.</p>}
+      {level !== 4 && shownParts.length === 0 && <p className="mt-3 rounded border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-600">중요도를 하나 이상 체크하면 해당 키워드가 나옵니다.</p>}
 
+      {level === 4 ? (
+        <div className="mt-3">
+          <StructureDiagramView textScale={textScale} allow={allow} />
+        </div>
+      ) : (
       <div className={level === 1 ? 'mt-5 space-y-6' : 'mt-3 flex flex-col gap-3'}>
           {shownParts.map((part) => level === 1 ? (
             <section key={part.title}>
@@ -1077,8 +1086,9 @@ export function SkimPiecesView({ variant = 'base' }: { variant?: PiecesVariant }
             </section>
           ))}
         </div>
+      )}
 
-      {notes && level >= 2 && gtpOpen && (
+      {notes && (level === 2 || level === 3) && gtpOpen && (
         <>
           {gtpOpen === 'ds' && <GtpDataStructureDialog onClose={() => setGtpOpen(null)} />}
           {gtpOpen === 'os' && <GtpOsDialog onClose={() => setGtpOpen(null)} />}
